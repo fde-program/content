@@ -1,0 +1,12 @@
+The Access tab in Chrome with made-up people.
+
+with-email.png         a login with an email: three cards in one row, the new code and the email in the first
+with-email-phone.png   the same login at 390 wide
+without-email.png      a login with no email: the same three cards
+
+Run on the code before this change, the new test fails: it finds a fourth card, "Email sign-in".
+  AC-LOGINS-EMAIL: the new code and the email share one card, so Access is three cards with an email or without
+
+node --test tests/*.test.cjs, in three parts: 2119 tests, 2118 pass, 0 fail, 1 skipped
+python3 -m unittest discover -s tests: 200 tests, OK, 1 skipped
+node tools/lint/run.cjs: eslint 32, stylelint 47, html-validate 2, all in the baseline

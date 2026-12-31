@@ -54,8 +54,8 @@ test("AC-PROG-1: one data function feeds the page; a signed-in learner gets thei
   const src = read("progress-data.js");
   assert.match(src, /root\.FDE_PROGRESS_DATA = \{ load: load/);
   assert.match(src, /root\.fetch\(run\(\) \+ path, \{ headers: \{ authorization: "Bearer " \+ t \} \}\)/, "one learner-scoped GET with the session");
-  assert.match(src, /get\("\/me\/progress"\)/);
-  assert.match(src, /get\("\/me\/report", false, true\)/, "the report never forces a second session refresh");
+  assert.match(src, /get\("\/me\/progress"/);
+  assert.match(src, /get\("\/me\/report", false, true, kept\)/, "the report never forces a second session refresh");
   assert.doesNotMatch(src, /XMLHttpRequest|sendBeacon|\?id=|learnerId|[?&]week=/, "nothing names a learner or week; the session does");
   const ctx = { window: {} }; ctx.window.window = ctx.window;
   ctx.window.localStorage = store({ fde_identity: JSON.stringify(SIGNED) });
@@ -91,7 +91,7 @@ test("AC-PROG-2: a signed-in learner with no work and no record sees every block
   assert.equal(doc.getElementById("pg-scores-chart").hidden, true, "no scores to draw");
   assert.equal(doc.getElementById("pg-scores-none").textContent, "Your scores couldn't be loaded just now.", "and it says so instead of drawing zeros");
   const out = (await render()).doc;
-  assert.deepEqual(out.querySelectorAll(".pg-tile dt").map((t) => t.childNodes[0].data), ["Pull requests merged to main", "Tickets done", "AI requests"],
+  assert.deepEqual(out.querySelectorAll(".pg-tile dt").map((t) => t.childNodes[0].data), ["Pull requests merged to main", "Tickets signed off", "AI requests"],
     "Week by week's three facts are totals inside the days opener");
   assert.deepEqual(out.querySelectorAll("#pg-scores-rows th").map((t) => t.textContent), ["Week 1", "Week 2", "Week 3"], "the chart has the same numbers as a table");
   assert.deepEqual(out.querySelectorAll("#pg-scores-rows tr")[2].querySelectorAll("td").map((t) => t.textContent), ["Not tried yet", "68"], "a week with no interview score draws no point");
@@ -274,7 +274,7 @@ test("AC-PROG-7: signed in, the page asks GET /me/progress with the session and 
   assert.equal(data.sections.pr.source, "real");
   assert.deepEqual([...data.sections.pr.weeks.slice(0, 3)], ["merged", "upcoming", "upcoming"], "this week's PR isn't due until Friday");
   assert.equal(data.sections.tickets.source, "real");
-  assert.deepEqual({ ...data.sections.tickets.weeks[0] }, { sent: 6, signed: 4 });
+  assert.deepEqual({ ...data.sections.tickets.weeks[0] }, { reviewed: 6, signed: 4 });
   assert.equal(data.sections.ai.source, "real");
   assert.deepEqual([...data.sections.ai.weeks.slice(0, 3)], [41, 9, 0]);
   assert.deepEqual({ ...data.aiToday }, { source: "real", usd: 0.02, limit: 1, n: 9, paused: null });
@@ -291,7 +291,7 @@ test("AC-PROG-8: Codex stays marked not connected while codex.available is false
   assert.deepEqual([...data.sections.ai.weeks], Array(10).fill(0));
   const page = { window: {} }; page.window.window = page.window; page.window.document = { getElementById: () => null };
   vm.runInNewContext(read("progress.js"), page.window);
-  assert.deepEqual([...page.window.FDE_PROGRESS_PAGE._test.tiles(data)].slice(1, 3).map((t) => (t.value + " " + t.of).trim()), ["0 of 2 due", "None written yet"]);
+  assert.deepEqual([...page.window.FDE_PROGRESS_PAGE._test.tiles(data)].slice(1, 3).map((t) => (t.value + " " + t.of).trim()), ["0 of 2 due", "None reviewed yet"]);
   // No tile or column for Codex. Since Dec 9 (Charles: a Codex review button, one a day) the draft's Code review block
   // is in the page but hidden; next/codex-review.js shows it only when GET /me/codex-review answers
   // (tests/next-codex-review.test.cjs). Nothing else on the page names Codex.
@@ -329,7 +329,7 @@ test("AC-PROG-14: the page uses the shared title and note, says the learner's da
   assert.doesNotMatch(text, / · /, "commas and lists, not middle dots");
   for (const own of [".tr-kicker", ".pg-wrap", "box-shadow", "border: 1px"]) assert.ok(!css.includes(own), own + " is gone: the blocks sit on the page");
   assert.doesNotMatch(css, /font-size: (0\.\d+rem|1[0-2]px)/, "no text under 13px");
-  for (const fact of ["Days finished", "2 of 50", "Pull requests merged to main", "1 of 1 due", "Tickets done", "4 of 6", "AI help today", "$0.02 of $1.00",
+  for (const fact of ["Days finished", "2 of 50", "Pull requests merged to main", "1 of 1 due", "Tickets signed off", "4 of 6", "AI help today", "$0.02 of $1.00",
     "Foundation AI Engineering", "Delivery and Handover", "Retries and backoff", "Add jitter to the retries.", "AI requests",
     "Interview and design scores", "You need 75", "midnight ET", "AWS Certified Generative AI Developer"]) {
     assert.ok(text.includes(fact), fact);

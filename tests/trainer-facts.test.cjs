@@ -58,6 +58,7 @@ function setup(opts) {
         { learner: 'L2', channel: 'email', subject: 'Re: Claims volume', body: 'Correction on the figure I gave you.', ok: true }] } };
     }
     if (p === '/trainer/leads/facts') return opts.fail ? { ok: false, status: opts.fail, data: {} } : { ok: true, status: 200, data };
+    if (p.startsWith('/trainer/leads/fact/conversation') && opts.convo && opts.convo.length) return opts.convo.shift();
     if (p.startsWith('/trainer/leads/fact/conversation')) return { ok: true, status: 200, data: { ok: true, reply: { id: 'm2', at: T0 - 3500e3, from: 'lead', who: 'Wen', channel: 'chat', body: 'Plan for about 1,200 a day.' }, before: [{ id: 'm1', at: T0 - 3600e3, from: 'learner', channel: 'chat', body: 'How many claims a day at peak?' }] } };
     return { ok: false, status: 404 };
   };
@@ -82,35 +83,33 @@ test('FACTS-1 page: a Working assumptions tab after AI with a count, its panel, 
   assert.match(PAGE, /mountFacts\(\);/, 'mounted with the desk, so the count shows before the tab opens');
 });
 
-test('FACTS-2 Needs your call: tier 3 cards for the desk cohort only, sources shown, actions as drawn, count on the tab', async () => {
+test('FACTS-2 Needs your call: tier 3 cards for the desk cohort only, actions as drawn, count on the tab', async () => {
   const s = setup(); await s.mount();
   assert.equal(txt(s.root.querySelector('#fa-need-h')), 'Needs your call 1');
   const cards = s.root.querySelectorAll('.wa-need .al');
   assert.equal(cards.length, 1, 'the 2481 fact is another cohort');
   const c = cards[0];
   assert.equal(txt(c.querySelector('.al-name')), 'Claims a day at peak');
-  assert.match(txt(c.querySelector('.kv')), /Learners have\s*1,200\s*Research found\s*4,000/);
-  assert.match(txt(c.querySelector('.wa-meta')), /Asked by 2: Marisol Example and Avery Example\s*Given by Wen/);
-  assert.deepEqual(c.querySelectorAll('.al-acts button').map(txt), ['Use research', 'Keep', 'Edit', 'Remove'].map((w) => w + ': Claims a day at peak'));
-  const links = c.querySelectorAll('.wa-src a');
-  assert.equal(links.length, 1, 'a non-https source is dropped');
-  assert.equal(links[0].getAttribute('rel'), 'noopener noreferrer');
-  assert.equal(c.querySelectorAll('[data-fa-drop$="-src"]').length, 0, 'tier 3 cards show sources openly, no toggle');
+  assert.match(txt(c.querySelector('.wa-two')), /Working\s*1,200\s*Research\s*4,000/);
+  assert.equal(txt(c.querySelector('[data-fa-convo]')), 'Show conversation: Claims a day at peak, 2 asked');
+  assert.deepEqual(c.querySelectorAll('.al-acts button').map(txt), ['Keep', 'Use research', 'Edit', 'Remove'].map((w) => w + ': Claims a day at peak'));
   assert.equal(txt(s.doc.getElementById('tab-facts-n')), '1');
-  assert.match(txt(s.root), /Research runs every 30 min, 8 AM–6 PM ET weekdays\. Next run Tue 2:30 PM\./);
+  assert.match(txt(s.root), /Next research run Tue 2:30 PM/);
 });
 
-test('FACTS-3 Settled list: filters with counts, removed last, tier words, "was", follow-up', async () => {
+test('FACTS-3 Settled list: filters with counts, removed last, one line each, "was", and tier and follow-up in the side panel', async () => {
   const s = setup(); await s.mount();
   assert.deepEqual(s.root.querySelectorAll('[data-fa-filter]').map(txt), ['All 3', 'Confirmed 2', 'Official 0', 'Removed 1']);
   const rows = s.root.querySelectorAll('.wa-list .wa-row');
   assert.deepEqual(rows.map((r) => r.getAttribute('data-status')), ['confirmed', 'confirmed', 'removed']);
   const ret = rows.find((r) => /Retention period/.test(txt(r)));
   assert.match(txt(ret.querySelector('.wa-val')), /^7 years was 5 years$/);
-  assert.match(txt(ret.querySelector('.cw-stats')), /Tier\s*2, follow-up sent on its own/);
-  assert.match(txt(ret.querySelector('.cw-stats')), /Follow-up or correction\s*Sent by Rowan, Tue 12:48 PM/);
   assert.deepEqual(ret.querySelectorAll('.al-acts button').map(txt), ['Make official', 'Edit', 'Remove'].map((w) => w + ': Retention period'));
-  assert.match(txt(rows.find((r) => /Policy document count/.test(txt(r)))), /None needed: the figure held/);
+  ret.querySelector('[data-fa-convo]').click(); await settle();
+  assert.match(txt(s.root.querySelector('#fa-sheet')), /Tier 2, follow-up sent on its own\.\s*Sent by Rowan, Tue 12:48 PM\./);
+  rows.find((r) => /Policy document count/.test(txt(r))).querySelector('[data-fa-convo]').click(); await settle();
+  assert.match(txt(s.root.querySelector('#fa-sheet')), /None needed: the figure held/);
+  assert.equal(txt(rows[2].querySelector('[data-fa-convo]')), 'Show history: Old SLA', 'no one asked, so it promises no conversation');
   assert.equal(rows[2].querySelectorAll('.al-acts button').length, 0, 'a removed fact has no actions');
   s.root.querySelector('[data-fa-filter="removed"]').click(); await settle();
   assert.equal(s.root.querySelectorAll('.wa-list .wa-row').length, 1);
@@ -158,16 +157,48 @@ test('FACTS-5 Edit keeps Send off until the value changes; Remove marks removed,
   assert.ok(!/method:\s*"DELETE"|action:\s*"delete"/i.test(SRC), 'the module never calls a delete');
 });
 
-test('FACTS-6 the conversation is fetched only when a trainer opens it, with the trainer-only line', async () => {
+test('FACTS-6 the conversation opens in a side panel, is read only then, and the panel gives the focus back', async () => {
   const s = setup(); await s.mount();
-  assert.equal(s.calls.filter((c) => c.includes('conversation')).length, 0);
-  s.root.querySelector('[data-fa-drop="f1-convo"]').click(); await settle();
-  assert.deepEqual(s.calls.filter((c) => c.includes('conversation')), ['/trainer/leads/fact/conversation?asker=as1']);
-  s.root.querySelector('[data-fa-drop="f1-convo"]').click(); s.root.querySelector('[data-fa-drop="f1-convo"]').click(); await settle();
-  const d = s.root.querySelector('[id="fa-dp-f1-convo"]');
-  assert.match(txt(d), /Only trainers see this\. Learners aren’t told you opened it\./);
-  assert.match(txt(d), /Marisol Example in chat, Tue 1:12 PM\s*How many claims a day at peak\?/);
-  assert.match(txt(d), /Also asked: Avery Example/);
+  const sheet = s.root.querySelector('#fa-sheet'), one = () => s.root.querySelector('[data-fa-convo="f1"]'), card = () => one().closest('li');
+  const reads = () => s.calls.filter((c) => c.includes('conversation'));
+  assert.equal(sheet.hidden, true);
+  assert.equal(reads().length, 0);
+  one().click(); await settle();
+  assert.deepEqual(reads(), ['/trainer/leads/fact/conversation?asker=as1']);
+  assert.equal(sheet.hidden, false);
+  assert.equal(s.doc.activeElement, sheet.querySelector('h2'));
+  assert.equal(txt(sheet.querySelector('h2')), 'Claims a day at peak');
+  assert.ok(card().hasAttribute('data-open'), 'the card it belongs to is outlined');
+  assert.equal(one().getAttribute('aria-expanded'), 'true');
+  assert.match(txt(sheet), /Only trainers see this\. Learners aren’t told\./);
+  assert.match(txt(sheet), /Marisol Example in chat, Tue 1:12 PM\s*How many claims a day at peak\?/);
+  assert.match(txt(sheet), /Asked by\s*Marisol Example \(Tue 1:12 PM\) and Avery Example \(Tue 1:42 PM\)\. Given by Wen\./);
+  assert.match(txt(sheet), /History.*Research: Sources disagree; your call\./);
+  const links = sheet.querySelectorAll('.wa-src a');
+  assert.equal(links.length, 1, 'a non-https source is dropped');
+  assert.equal(links[0].getAttribute('rel'), 'noopener noreferrer');
+  s.F.rerender();
+  assert.ok(card().hasAttribute('data-open'), 'a redraw under it keeps the panel open');
+  s.doc.dispatch('keydown', { key: 'Escape', target: s.doc.body, preventDefault() {} });
+  assert.equal(sheet.hidden, true);
+  assert.equal(s.doc.activeElement, one(), 'focus goes back to the button, even after a redraw');
+  assert.ok(!card().hasAttribute('data-open'));
+  one().click(); await settle();
+  assert.equal(reads().length, 1, 'read once');
+  s.root.querySelector('[data-fa-convo="f2"]').click(); await settle();
+  assert.equal(txt(sheet.querySelector('h2')), 'Policy document count', 'another one takes the panel over');
+  assert.equal(s.root.querySelectorAll('li[data-open]').length, 1);
+  sheet.querySelector('[data-fa-sheet-x]').click();
+  assert.equal(sheet.hidden, true);
+});
+
+test('FACTS-6b a conversation that failed to load says so, and opening it again asks again', async () => {
+  const s = setup({ convo: [{ ok: false, status: 500 }] }); await s.mount();
+  const b = s.root.querySelector('[data-fa-convo="f1"]'), sheet = s.root.querySelector('#fa-sheet');
+  b.click(); await settle();
+  assert.match(txt(sheet), /couldn’t be loaded/);
+  b.click(); b.click(); await settle();
+  assert.match(txt(sheet), /How many claims a day at peak\?/);
 });
 
 test('FACTS-7 empty, expired and off states say so plainly', async () => {
@@ -204,4 +235,18 @@ test('FACTS-10 every request from the desk carries the sign-in key, with or with
   for (const opts of [undefined, { method: 'POST', body: '{}' }, { method: 'POST', body: '{}', headers: { 'x-extra': '1' } }]) assert.equal((await api('/trainer/leads/facts/action', opts)).ok, true);
   assert.deepEqual(sent.map((s) => [s.method, s.headers.Authorization]), [[undefined, 'Bearer key'], ['POST', 'Bearer key'], ['POST', 'Bearer key']]);
   assert.equal(sent[2].headers['x-extra'], '1');
+});
+
+test('FACTS-11 a filter that hides the open row closes its panel, and the focus stays on the filter', async () => {
+  const s = setup(); await s.mount();
+  s.root.querySelector('[data-fa-convo="f2"]').click(); await settle();
+  s.root.querySelector('[data-fa-filter="removed"]').click(); await settle();
+  assert.equal(s.root.querySelector('#fa-sheet').hidden, true);
+  assert.equal(s.doc.activeElement.getAttribute('data-fa-filter'), 'removed');
+});
+
+test('FACTS-12 with no next run the page still says when research runs, and that nothing is emailed first', async () => {
+  const s = setup({ data: (d) => Object.assign(d, { schedule: { fromHour: 8, toHour: 18, on: true } }) }); await s.mount();
+  assert.match(txt(s.root), /Research runs every 30 min, 8 AM–6 PM ET weekdays\./);
+  assert.match(txt(s.root), /nothing is emailed before you do\./);
 });

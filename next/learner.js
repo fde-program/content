@@ -99,6 +99,7 @@
     item.appendChild(i); item.appendChild(el("b", null, title));
   }
   function logOut() {
+    if (window.FDE_KEEP) window.FDE_KEEP.clear();
     try { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session"); } catch (e) {}
     try { sessionStorage.removeItem("fde_ai_today"); } catch (e) {}   // KEY in ai-ring.js: the next login must not reuse it
     location.reload();
@@ -260,6 +261,14 @@
     badge(idt);
     mirror();
     loadBell(idt);
+    if (!ROLE_WORD[idt.role] && idt.role !== "qc") window.setTimeout(readAhead, 1500);
+  }
+  /* Progress and the client workspace are read once the page is quiet, so opening them doesn't wait. The same reads those
+     pages make: they spend nothing and mark nothing as seen. */
+  function readAhead() {
+    var K = window.FDE_KEEP, weeks = window.FDE_OPEN_WEEKS || [];
+    if (!K || !K.ahead || document.hidden) return;
+    K.ahead([["/me/progress"], ["/me/report"]].concat(weeks.length ? [["/leads/state?week=" + Math.max.apply(null, weeks), function (b) { return { state: b, cohort: window.FDE_COHORT || null }; }]] : []));
   }
   // auth.js brings the bell with it. The pages anyone can read without signing in (news, the atlas) don't load
   // auth.js, so a signed-in person gets the bell from here. A QC login has no alerts to show.

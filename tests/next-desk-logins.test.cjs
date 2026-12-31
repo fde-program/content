@@ -579,6 +579,22 @@ test("AC-LOGINS-EMAIL: Remove email is on the Access tab, asks in the page, and 
   assert.ok(!none.$("#dk-mail"), "nothing to remove");
 });
 
+test("AC-LOGINS-EMAIL: the new code and the email share one card, so Access is three cards with an email or without", async () => {
+  const cards = (page) => page.$$(".ac-row > .ac h3").map(words), three = ["Can’t sign in?", "Role", "Remove access"];
+  const page = await open();
+  await access(page, "Avery");
+  assert.deepEqual(cards(page), three);
+  assert.ok(!page.$('[data-do="email"]'));
+  const mail = await open();
+  await access(mail, "Blake");
+  assert.deepEqual(cards(mail), three);
+  assert.deepEqual(Array.from(mail.$("#dk-mail").querySelectorAll(".ac-a button"), words), ["Issue new code", "Remove email"]);
+  await mail.click('[data-do="email"]');
+  await mail.click('[data-mail="yes"]');
+  assert.match(mail.say("#dk-mail"), /They sign in with their access code\./);
+  assert.ok(!mail.$('[data-do="reissue"]').hidden, "a new code can still be issued");
+});
+
 /* ---- AC-LOGINS-REVOKED ---- */
 test("AC-LOGINS-REVOKED: the list and Restore are in the pop-up, and the outcome is a line there", async () => {
   const page = await open();

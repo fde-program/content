@@ -25,9 +25,10 @@ test("a normal week: tickets by the end of Tuesday, the pull request by Friday n
     ["interview", "AI interview", "Due Fri 12/11", "Start", "ai-interview.html", true],
     ["design", "System design", "Due Fri 12/11", "Start", "system-design.html", true],
   ]);
-  const undone = work({ total: 0, done: 0 }, "none");
+  const undone = work(HALF, "none");
   assert.equal(row(rows(undone, at(12, 8, 23, 59)), "tickets").state, "open");
   assert.equal(row(rows(undone, at(12, 9, 0, 0)), "tickets").state, "late");
+  assert.equal(row(rows(work({ total: 0, done: 0 }, "none"), at(12, 9, 0, 0)), "tickets").state, "open", "tickets still waiting for a verdict aren't called late");
   assert.equal(row(rows(undone, at(12, 11, 11, 59)), "pr").state, "open");
   assert.equal(row(rows(undone, at(12, 11, 12, 0)), "pr").state, "late");
   assert.equal(row(rows(undone, at(12, 11, 23, 59)), "interview").when, "Due Fri 12/11");
@@ -81,9 +82,10 @@ test("the Week 5 pages name no group's date, as each group has its own", () => {
 
 test("each status says only what the service told us", () => {
   const now = at(12, 7), tickets = (t) => row(rows(work(t, null), now), "tickets"), pr = (p) => row(rows(work(null, p), now), "pr");
-  assert.deepEqual([tickets(HALF).status, tickets(HALF).state], ["2 of 4 done", "open"]);
-  assert.deepEqual([tickets(ALL).status, tickets(ALL).state], ["Tickets done", "done"]);
-  assert.deepEqual([tickets({ total: 0, done: 0 }).status, tickets({ total: 0, done: 0 }).state], ["None written yet", "open"], "none written isn't all done");
+  assert.deepEqual([tickets(HALF).status, tickets(HALF).state], ["2 of 4 signed off", "open"]);
+  assert.deepEqual([tickets(HALF).title, tickets({ total: 4, done: 3 }).title], ["Fix 2 tickets sent back", "Fix 1 ticket sent back"]);
+  assert.deepEqual([tickets(ALL).status, tickets(ALL).state], ["Tickets signed off", "done"]);
+  assert.deepEqual([tickets({ total: 0, done: 0 }).status, tickets({ total: 0, done: 0 }).state], ["None reviewed yet", "open"], "none reviewed isn't all signed off");
   assert.deepEqual([pr("merged").status, pr("merged").state], ["Pull request merged", "done"]);
   assert.deepEqual([pr("open").title, pr("open").status, pr("open").state], ["Merge your pull request", "Open, not merged yet", "open"]);
   assert.deepEqual([pr("closed").title, pr("closed").status, pr("closed").state], ["Open your pull request", "Closed without merging", "open"]);
@@ -127,7 +129,7 @@ test("the learner's work reaches the list from the one request the page already 
   assert.equal(asked(hub), 1);
   assert.deepEqual({ ...hub.window.FDE_WORK, tickets: { ...hub.window.FDE_WORK.tickets } }, { week: 4, tickets: HALF, pr: "merged" });
   assert.deepEqual(list(hub), [["tickets", "late"], ["interview", "open"], ["design", "open"]]);
-  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 done");
+  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 signed off");
   assert.deepEqual(hub.doc.querySelectorAll("#due-done li").map((li) => li.textContent), ["Pull request merged"]);
 });
 
@@ -162,7 +164,7 @@ test("the Your progress page passes its answer on, work included, and an answer 
   await hub.settle();
   const tell = (detail) => hub.doc.dispatch("fde-ai-today", { detail });
   tell({ ai: null, cloud: "aws" });
-  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 done");
+  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 signed off");
   assert.equal(JSON.parse(hub.window.sessionStorage.getItem("fde_ai_today")).work.tickets.done, 2);
 
   hub.window.FDE_WORK = undefined;
@@ -242,7 +244,7 @@ test("a holiday week reads the cohort's own dates once they are known", async ()
   for (const run of [late, early]) {
     const hub = await openHub(undefined, { now: at(12, 22), answer, run });
     await hub.settle(); await hub.settle();
-    assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 done");
+    assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 signed off");
     assert.equal(line(hub, "interview"), "Due the week's last class day");
     assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1, "asked once");
   }
@@ -254,6 +256,8 @@ test("the strip: weeks near the learner's own show ticks, other open weeks are n
   const sizes = () => hub.doc.querySelectorAll("#wk-tabs .wk-tab").map((t) => t.getAttribute("data-size"));
   assert.deepEqual(sizes(), ["small", "wide", "wide", "wide", ...Array(6).fill("locked")]);
   assert.ok(hub.doc.querySelector("#tab-w1 .tab-ok"), "a finished narrow week has its tick");
+  for (const w of [2, 3]) assert.ok(hub.doc.querySelector(`#tab-w${w} .tab-ok`) && !hub.doc.querySelector(`#tab-w${w} .tab-ticks`), `finished Week ${w} has its check at full width`);
+  assert.ok(hub.doc.querySelector("#tab-w4 .tab-ticks") && !hub.doc.querySelector("#tab-w4 .tab-ok"), "a week still going keeps its bars");
   assert.match(hub.doc.getElementById("tab-w5").textContent, /^Week 5, opens soon/);
   assert.equal(hub.doc.getElementById("tab-w5").getAttribute("title"), "Week 5, opens soon");
   assert.match(hub.doc.getElementById("tab-w8").textContent, /AI Observability$/, "the full phase name stays for screen readers");
@@ -300,6 +304,24 @@ test("AC-HOME-TRAINER: a trainer sees the picked week's dates for their cohort, 
   assert.match(hub.doc.getElementById("due-week").textContent, /^Week 5 /);
   hub.doc.getElementById("tab-w4").click();
   assert.deepEqual(dates(hub).slice(0, 2), ["Tickets, Was due Mon 12/28", "Pull request, Due Mon 1/4, end of day"]);
+});
+
+const HUB = require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/hub.js"), "utf8");
+const keeping = (had) => ({ "hub.js": `window.KEPT = {}; window.FDE_KEEP = { get: () => (${JSON.stringify(had)}), put: (n, b) => { window.KEPT[n] = JSON.stringify(b); }, ahead: async () => {}, clear() {} };\n` + HUB });
+
+test("AC-HOME-TRAINER: what the tab keeps of the cohorts has no meeting link in it", async () => {
+  const hub = await asTrainer({ files: keeping(null), answer: (path) => (path === "/trainer/cohorts" ? { ok: true, cohorts: COHORTS.cohorts.map((c) => ({ ...c, zoom: "https://example.zoom.us/j/000" })) } : undefined) });
+  await hub.settle(); await hub.settle();
+  assert.match(hub.window.KEPT["/trainer/cohorts"], /"slug":"2480"/);
+  assert.doesNotMatch(hub.window.KEPT["/trainer/cohorts"], /zoom/);
+});
+
+test("AC-HOME-TRAINER: dates drawn from the last read still show the marked days, though what reads them loads later", async () => {
+  const hub = await asTrainer({ files: keeping({ at: 0, body: COHORTS }), answer: () => new Promise(() => {}) });
+  hub.doc.getElementById("tab-w5").click();
+  assert.match(dates(hub)[0], /^QC meeting, Mon 1\/4/);
+  const first = await asTrainer({ files: keeping({ at: 0, body: { ok: true, cohorts: [COHORTS.cohorts[1]] } }), answer: () => new Promise(() => {}), now: new Date(2027, 0, 4, 8).getTime() });
+  assert.match(dates(first)[0], /^QC meeting, Mon 1\/4/, "with nothing pressed");
 });
 
 test("AC-HOME-TRAINER: another cohort keeps its own dates, a cohort with no start isn't offered, and the pick is the desk's", async () => {

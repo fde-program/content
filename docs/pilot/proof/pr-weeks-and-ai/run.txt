@@ -1,0 +1,14 @@
+A learner's panel on the trainer desk, in Chrome with made-up people, at 1440, 1024 and 390, light and dark: all pass.
+
+weeks-*.png    Week by week: a row a week, across the full width; stacked on a phone
+ai-*.png       Practice and AI: lessons and their own app, then seven calendar days
+aiweek-*.png   the seven days on a phone
+
+Checked in each: four weeks newest first, nothing cut off or scrolling sideways, Review opens that week's pull request,
+the two AI cards are the same size, empty days read $0.00, Spend and Requests switch the chart, Set limit asks in its
+card. No page errors.
+
+node --test tests/*.test.cjs, in three parts: 2121 tests, 2120 pass, 0 fail, 1 skipped
+python3 -m unittest discover -s tests: 200 tests, OK, 1 skipped
+node tools/lint/run.cjs: eslint 32, stylelint 47, html-validate 2, all in the baseline
+End-to-end walk against a local copy of the service: 31 steps, all pass

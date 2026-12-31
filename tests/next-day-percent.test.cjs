@@ -106,12 +106,11 @@ test('AC-DAYPCT-6: roster ticks fill by percent; 80% or more draws as done; the 
   assert.match(old, /<i class="open"><\/i>/, 'opened before the percent existed: still the outlined tick');
 });
 
-test('AC-DAYPCT-7: learner panel grid shows the percent in each part-read day', () => {
+test('AC-DAYPCT-7: week by week shows the percent in each part-read day', () => {
   const D = desk();
-  const g = D.daysGridHTML(L({ name: 'Sam Hartley', furthestDay: 0, daysOpened: ['w01d1', 'w01d2', 'w01d3'], dayPct: { w01d1: 40, w01d2: 30, w01d3: 10 } }), 3);
-  assert.match(g, /<span class="dk-dc" data-s="part" style="--p:0.4"><span>D1<\/span><small>40%<\/small><span class="vh">, 40 percent read<\/span><\/span>/);
-  assert.match(g, /<span class="dk-dc now" data-s="part" style="--p:0.1"><span>D3<\/span><small>10%<\/small>/);
-  assert.match(g, /Opened, not finished: W1 D1 \(40%\), W1 D2 \(30%\), W1 D3 \(10%\)\./);
+  const g = D.weeksHTML(null, L({ name: 'Sam Hartley', furthestDay: 0, daysOpened: ['w01d1', 'w01d2', 'w01d3'], dayPct: { w01d1: 40, w01d2: 30, w01d3: 10 } }), 3);
+  assert.match(g, /<span class="wks-d" data-s="part">40%<span class="vh"> Day 1, part read\. <\/span><\/span>/);
+  assert.match(g, /<span class="wks-d now" data-s="part">10%<span class="vh"> Day 3, today, part read\. /);
   assert.match(g, /80% or more counts as finished for pace/);
 });
 
