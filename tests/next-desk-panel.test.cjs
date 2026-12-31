@@ -49,6 +49,8 @@ ${picked ? `window.sessionStorage.setItem("fde-desk:cohort", ${JSON.stringify(pi
       if (state.fail && state.fail.test(at)) return { status: 500, body: { ok: false } };
       if (hold && hold.on.test(at)) await hold.until;
       if (at in over) return typeof over[at] === "function" ? over[at](route) : over[at];
+      // Today's service has no record of past days, so the daily view comes from each learner's own seven-day trend.
+      if (at === "/trainer/burn/history") return { status: 404, body: { ok: false } };
       return { ok: true, ...({
         "/trainer/cohorts": { cohorts }, "/auth/list": { you: { id: id(9), owner, cohorts: cohorts.map((c) => c.slug) }, logins: LOGINS, revoked: [] },
         "/trainer/overview": { today: TODAY, cohort: co, learners: of(learners), counts: {} }, "/trainer/hidden": { hidden: [] }, "/trainer/ticket-counts": { learners: [] },
@@ -367,7 +369,7 @@ test("AC-PANEL-PRACTICE: Client work is the review; the scores, AI use and clien
   assert.deepEqual(page.$$(".pr-c").map(words), ["AI interview7 best scoreThis week’s is done", "System design8 best scoreMastered", "Pair work6 best score", "Weak spotsRetries"]);
   assert.match(page.say("#dk-ai"), /\$0\.42 of \$1\.00 today/);
   assert.match(page.say("#dk-ai"), /AI interview 2 of 3 used, 1 left/);
-  assert.equal(page.$$(".d7 li").length, 7, "seven calendar days, used or not");
+  assert.deepEqual(page.$$("#dk-cost .mk-two h3").map(words), ["Platform", "Their apps"], "their own cost, one graph each");
   assert.match(page.say("#dk-lead"), /Past decisions.*Change this decision.*Notes to the lead/);
 });
 
@@ -1076,25 +1078,22 @@ test("AC-PANEL-OVERVIEW: what is being checked is a live region with the words i
   assert.equal(words(note), CLEAR);
 });
 
-test("AC-PANEL-PRACTICE: each of the last days says its day, its requests and its cost, and whether their own app is in it", async () => {
-  const days = (page) => page.$$(".d7 li").map(words);
-  const lessons = await open({ over: { "/trainer/burn": { ok: true, metered: true, learners: [], events: [] } } });
-  await lessons.learner(1);
-  assert.deepEqual(days(lessons).slice(4), ["Mon, Dec 21: $0.00.Mon 21", "Tue, Dec 22: $0.20.Tue 22", "Wed, Dec 23: $0.42.Today 23"], "a day with none is there as zero");
-  assert.match(lessons.say(".d7-card"), /Lessons only\. Their own app isn’t split out here\.$/);
-  await lessons.tab("practice");
-  await lessons.click('[data-d7="n"]');
-  assert.deepEqual(days(lessons).slice(5), ["Tue, Dec 22: 9 requests.Tue 22", "Wed, Dec 23: 31 requests.Today 23"]);
-  lessons.focusIs(lessons.$('[data-d7="n"]'), "the switch keeps the focus");
+test("AC-PANEL-PRACTICE: their cost is two line graphs against their own limits, never one number for both", async () => {
+  const read = (page, kind) => { page.$$(".ai-chart").forEach((b) => { b.clientWidth = 900; }); page.window.FDETrainerAI.drawChart();
+    const box = page.$("#dkc-" + kind); box.focus(); box.dispatch("focus");
+    box.dispatch("keydown", { key: "ArrowRight", preventDefault() {} });
+    return box; };
   const both = await open({ over: { "/trainer/burn": { ok: true, metered: true, learners: [{ id: id(1), cohort: "C-A", today: METER.today, limit: 1, trend: [{ date: TODAY, usd: 0.42, n: 31, byFeature: { "learner-gateway": { usd: 0.1, n: 4 } } }] }], events: [] } } });
   await both.learner(1);
-  assert.equal(days(both)[6], "Wed, Dec 23: $0.52. Their own app $0.10, lessons $0.42.Today 23");
-  assert.equal(both.say(".d7-key"), "Their own app $0.10Lessons $0.42");
-  assert.doesNotMatch(both.say(".d7-card"), /isn’t split out/);
   await both.tab("practice");
-  await both.click('[data-d7="n"]');
-  await both.limit();
-  assert.equal(days(both)[6], "Wed, Dec 23: 35 requests. Their own app 4, lessons 31.Today 23", "a redraw keeps Requests on show");
+  read(both, "platform");
+  assert.deepEqual(both.$$("#dk-cost .limt").map(words), ["Their limit, $1 a day"], "their own limit, not the whole site's");
+  assert.match(both.say("#dkc-platform ~ .ai-say"), /^Platform, Today\. \$0\.42\.$/);
+  read(both, "apps");
+  assert.match(both.say("#dkc-apps ~ .ai-say"), /^Their apps, Today\. \$0\.10\.$/, "their apps stay their own, never added to Platform");
+  await both.click('#dk-cost [data-cost-span="week"]');
+  assert.equal(both.say("#dk-cost .mk-ttl"), "Week of Dec 21");
+  assert.match(both.say("#dk-cost"), /Full weeks and months aren’t saved yet/);
 });
 
 /* ---- the panel says only what it knows, and each button sends once ---- */

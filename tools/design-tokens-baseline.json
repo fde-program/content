@@ -3,7 +3,7 @@
     "assets/css/trainer-desk.css": {
       "font-size": 10,
       "radius": 2,
-      "color": 25,
+      "color": 7,
       "motion": 1
     },
     "next/ai-interview.html": {

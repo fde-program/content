@@ -274,12 +274,11 @@
   }
 
   /* The bar above the cards: the day, week or month on show, who is paused or near their limit, and the pick. */
-  function topBarHTML(v) {
-    if (v.is !== "ok" && v.is !== "empty" && v.is !== "wait") return "";
+  function countsHTML(v) {
     var count = function (is) { return v.rows.filter(function (r) { return status(r).is === is; }).length; };
-    var now = v.is === "wait" ? '<span class="mk-now"><span class="bone" data-n="s"></span></span>' :
-      '<span class="mk-now"><b>' + count("paused") + '</b> paused now</span><span class="mk-now"><b>' + count("near") + "</b> near their daily limit</span>";
-    return spanBarHTML(CH.mode, CH.at, CH.today, "aic-h", now);
+    if (v.is === "wait") return '<span class="mk-now"><span class="bone" data-n="s"></span></span>';
+    if (v.is !== "ok" && v.is !== "empty") return "";
+    return '<span class="mk-now"><b>' + count("paused") + '</b> paused now</span><span class="mk-now"><b>' + count("near") + "</b> near their daily limit</span>";
   }
   function failHTML(words) { return "<p>" + esc(words) + '</p><button type="button" class="btn btn-quiet" data-us-again>Try again</button>'; }
   function put(at, html) { if (at && at.usHtml !== html) { at.usHtml = html; at.innerHTML = html; } }
@@ -291,7 +290,9 @@
       top.addEventListener("click", again);
       top.addEventListener("click", costPressed);
     }
-    put(top.querySelector(".us-line"), topBarHTML(v));
+    var line = top.querySelector(".us-line");
+    if (!line.querySelector(".mk-bar")) line.innerHTML = spanBarHTML("aic-h", "h2");
+    syncBar(line, countsHTML(v));
     put(top.querySelector(".us-fail"), v.old ? failHTML(S.err + " These numbers were read " + when(S.readAt) + ".") : "");
     tell(top.querySelector(".us-said"), S.said[""]);
   }
@@ -361,8 +362,7 @@
     }
     // A cohort whose read just failed waits for Try again, or this would loop.
     if (S.live && S.api && !covers(c) && !S.loading && S.triedCohort !== c) load(false);
-    CH.today = dayNow(S.data);
-    CH.at = normAt(CH.mode, CH.at, CH.today);
+    dayShown();
     var v = viewOf(c);
     settle();
     drawTop(v);
@@ -670,7 +670,12 @@
   }
 
   function actionOf(b) { return Object.keys(ACTS).find(function (k) { return b && b.hasAttribute && b.hasAttribute(ACTS[k].attr); }); }
-  function spotOf(b) { var k = actionOf(b); return k ? "[" + ACTS[k].attr + '="' + b.getAttribute(ACTS[k].attr) + '"]' : ""; }
+  var COST_SPOT = ["data-cost-go", "data-cost-span", "data-cost-metric", "data-cost-tbl"];
+  function spotOf(b) {
+    var k = actionOf(b), was = b && b.getAttribute && COST_SPOT.filter(function (a) { return b.hasAttribute(a); })[0];
+    if (was) return "[" + was + '="' + b.getAttribute(was) + '"]';
+    return k ? "[" + ACTS[k].attr + '="' + b.getAttribute(ACTS[k].attr) + '"]' : "";
+  }
   function lock() {
     var a = S.question;
     [S.el, S.open && S.open.box].forEach(function (at) {
@@ -727,7 +732,7 @@
       '<p class="dk-muted">You see when and where a message was flagged, never what it said.</p></div>';
   }
   function aiTabHTML(ai, l) {
-    var side = '<div class="ai-side ai-side-2">' + (ai && !ai.fail && !ai.metered ? "" : aiFlagsHTML(l)) + TRIES_SLOT + "</div>", low = function () { return side; };
+    var side = '<div class="ai-side ai-side-2">' + (ai && !ai.fail && !ai.metered ? "" : aiFlagsHTML(l)) + TRIES_SLOT + "</div>", low = function (first) { return (first || "") + side; };
     var said = function (title, why, wait) { return '<section class="ld-blk' + (wait ? " ai-wait" : "") + '"><h3>' + title + '</h3><p class="dk-muted">' + why + "</p></section>"; };
     var head = '<div class="ai-top"><h3>AI today</h3><p class="dk-muted">Both reset at midnight Eastern.</p></div>';
     if (!ai) return head + '<div class="ai-two">' + said("Platform", "Loading their AI use…", true) + said("Their apps", "Loading…", true) + "</div>" + low();
@@ -837,7 +842,7 @@
       box.innerHTML = aiTabHTML(ai, l);
       fillTries();
       var cost = box.querySelector("#dk-cost");
-      if (cost) cost.addEventListener("click", costPressed);
+      if (cost) { cost.addEventListener("click", costPressed); syncBar(cost, ""); }
       panelCostDraw(ai, l);
       ["limit", "unpause"].forEach(function (what) {
         var b = box.querySelector("[" + ACTS[what].attr + "]");
@@ -1071,7 +1076,7 @@
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.innerHTML = h + '<g class="hov"></g>';
     c.fits = fits;
-    var key = el.querySelector(".ai-ends");
+    var key = el.parentNode && el.parentNode.querySelector(".ai-ends");
     if (key) key.innerHTML = fits || !named ? "" : spec.lines.map(function (l) {
       return '<li><span class="sw" style="--tone:' + l.stroke + '"></span><span>' + esc(l.name) + "</span></li>";
     }).join("");
@@ -1089,6 +1094,7 @@
     if (!el || !g || !spec) return;
     CH.focus = i = Math.max(0, Math.min(i, spec.xs - 1));
     var svg = el.querySelector("svg"), xh = svg && svg.querySelector(".xh"), hov = svg && svg.querySelector(".hov"), tip = el.querySelector(".ai-tip");
+    var said = el.parentNode && el.parentNode.querySelector(".ai-say");
     if (!xh || !hov || !tip) return;
     var xx = g.x(i);
     xh.setAttribute("x1", xx); xh.setAttribute("x2", xx); xh.setAttribute("visibility", "visible");
@@ -1099,14 +1105,11 @@
     tip.innerHTML = "<b>" + esc(spec.head + ", " + when) + "</b><ul>" + spec.lines.map(function (l) {
       return '<li><span class="sw" style="--tone:' + l.stroke + '"></span><span>' + esc(l.name || spec.head) + '</span><span class="num">' + fmtAt(l.pts[i], spec.money) + "</span></li>";
     }).join("") + "</ul>";
+    if (aloud && said) said.textContent = spec.head + ", " + when + ". " + spec.lines.map(function (l) { return (l.name ? l.name + ", " : "") + fmtAt(l.pts[i], spec.money); }).join(". ") + ".";
     var tw = tip.offsetWidth || 0, left = xx + 14;
     if (left + tw > g.W) left = xx - tw - 14;
     tip.style.left = Math.max(0, left) + "px";
     tip.classList.add("on");
-    if (aloud) {
-      var say = el.querySelector(".ai-say");
-      if (say) say.textContent = spec.head + ", " + when + ". " + spec.lines.map(function (l) { return (l.name || spec.head) + ", " + fmtAt(l.pts[i], spec.money); }).join(". ") + ".";
-    }
   }
   function hideAt(c) {
     var el = c.el, svg = el && el.querySelector("svg");
@@ -1216,14 +1219,22 @@
       '<path d="' + (dir < 0 ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6") + '"/></svg></button>';
   }
   function switcherHTML(mode) {
-    return '<div class="switcher" role="group" aria-label="Show">' + ["day", "week", "month"].map(function (m) {
+    return '<div class="switcher seg" role="group" aria-label="Show">' + ["day", "week", "month"].map(function (m) {
       return '<button type="button" data-cost-span="' + m + '" aria-pressed="' + (m === mode) + '">' + SPANS[m].word + "</button>";
     }).join("") + "</div>";
   }
-  function spanBarHTML(mode, at, today, hid, middle) {
-    return '<div class="mk-bar">' + arrowHTML(-1, !CH.none, "Earlier") +
-      '<h2 id="' + hid + '" tabindex="-1">' + esc(SPANS[mode].title(at)) + "</h2>" +
-      arrowHTML(1, at !== today, "Later") + (middle || "") + switcherHTML(mode) + "</div>";
+  function spanBarHTML(hid, head) {
+    return '<div class="mk-bar">' + arrowHTML(-1, false, "Earlier") +
+      "<" + head + ' class="mk-ttl" id="' + hid + '" tabindex="-1"></' + head + ">" +
+      arrowHTML(1, false, "Later") + '<span class="mk-counts"></span>' + switcherHTML(CH.mode) + "</div>";
+  }
+  function syncBar(box, counts) {
+    var bar = box.querySelector(".mk-bar"), ttl = bar.querySelector(".mk-ttl"), title = SPANS[CH.mode].title(CH.at);
+    if (ttl.textContent !== title) ttl.textContent = title;
+    bar.querySelector('[data-cost-go="-1"]').disabled = !!CH.none;
+    bar.querySelector('[data-cost-go="1"]').disabled = CH.at === CH.today;
+    bar.querySelectorAll("[data-cost-span]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-cost-span") === CH.mode)); });
+    put(bar.querySelector(".mk-counts"), counts || "");
   }
 
   /* ---------- The two cards ----------
@@ -1298,7 +1309,7 @@
     return "No AI use in " + (name || "any cohort") + " yet. " + (name ? "Its" : "The") + " cost and table show here after the first learner uses it.";
   }
   function costShell() {
-    return '<p class="us-fail" id="aic-note" role="status"></p><div id="aic-draw"></div>';
+    return '<div class="us-fail" id="aic-note" role="status"></div><div id="aic-draw"></div>';
   }
   function deskCost(v) {
     var el = CH.el, data = S.data;
@@ -1306,7 +1317,7 @@
     if (!el.querySelector("#aic-draw")) { el.innerHTML = costShell(); el.addEventListener("click", costPressed); el.addEventListener("click", again); }
     var said = stateWord(v.is), draw = el.querySelector("#aic-draw");
     put(el.querySelector("#aic-note"), v.is === "failed" ? failHTML(S.err) : said ? "<p>" + esc(said) + "</p>" : "");
-    if (v.is !== "ok") { draw.hidden = true; draw.innerHTML = ""; CH.charts = {}; return; }
+    if (v.is !== "ok") { draw.hidden = true; putCost(draw, ""); return; }
     draw.hidden = false;
     var sp = SPANS[CH.mode], bs = sp.buckets(CH.at, CH.today);
     var q = { from: bs[0].from, to: bs[bs.length - 1].to, cohort: everyone(cohortNow()) ? "" : cohortNow() };
@@ -1326,7 +1337,12 @@
     draw.querySelector("#aic-tbl").innerHTML = CH.tbl ? numbersHTML(specs, bs) : "";
     KINDS.forEach(function (K, i) { chartAt(draw.querySelector("#aic-" + K.k), specs[i]); });
   }
-  function putCost(draw, html) { if (draw.costHtml !== html) { draw.costHtml = html; draw.innerHTML = html; CH.charts = {}; } }
+  function putCost(draw, html) { if (draw.costHtml !== html) { draw.costHtml = html; draw.innerHTML = html; } }
+  // The day on show. It follows the meter's own day, and never runs past it.
+  function dayShown() {
+    CH.today = dayNow(S.data);
+    CH.at = normAt(CH.mode, CH.at, CH.today);
+  }
   function cohortWord() {
     var c = cohortNow();
     if (everyone(c)) return "Every cohort";
@@ -1346,12 +1362,11 @@
   /* ---------- One learner's own cost, in their panel ----------
      Their own limit is the mark, never the whole site's, and the whole site is not drawn here at all. */
   function panelCostHTML(ai, l) {
+    dayShown();
     var sp = SPANS[CH.mode], bs = sp.buckets(CH.at, CH.today), row = rowFor(l.id) || ai;
     var q = { from: bs[0].from, to: bs[bs.length - 1].to, id: l.id };
     var h = historyFor(q, [(row && (row.trend || []).length) ? row : ai], function () { if (S.open && S.open.refresh) S.open.refresh(); });
-    var bar = '<div class="mk-bar">' + arrowHTML(-1, !CH.none, "Earlier") + '<h2 class="mk-lr-h" id="dk-cost-h" tabindex="-1">' + esc(sp.title(CH.at)) + "</h2>" +
-      arrowHTML(1, CH.at !== CH.today, "Later") + switcherHTML(CH.mode) + "</div>";
-    var body;
+    var bar = spanBarHTML("dk-cost-h", "h3"), body;
     if (h.is === "wait") body = '<p class="dk-muted">Reading the record…</p>';
     else if (h.is === "failed") body = '<p class="dk-muted">The record of past days couldn’t be read right now.</p>';
     else if (h.is === "none") body = "<p class=\"dk-muted\">" + NO_HISTORY + "</p>";
@@ -1367,6 +1382,7 @@
   function panelCostDraw(ai, l) {
     var box = S.open && S.open.box, at = box && box.querySelector("#dk-cost");
     if (!at || !at.querySelector("#dkc-platform")) return;
+    dayShown();
     var sp = SPANS[CH.mode], bs = sp.buckets(CH.at, CH.today), row = rowFor(l.id) || ai;
     var h = historyFor({ from: bs[0].from, to: bs[bs.length - 1].to, id: l.id }, [(row && (row.trend || []).length) ? row : ai]);
     if (h.is !== "ok") return;
@@ -1458,7 +1474,7 @@
       renderRoster();
       return S.live ? load(false) : Promise.resolve(null);
     },
-    mountChart: function (el) { CH.el = el; CH.today = dayNow(S.data); CH.at = normAt(CH.mode, CH.at, CH.today); deskCost(viewOf(cohortNow())); return S.live ? load(false) : Promise.resolve(null); },
+    mountChart: function (el) { CH.el = el; dayShown(); deskCost(viewOf(cohortNow())); return S.live ? load(false) : Promise.resolve(null); },
     drawChart: drawCharts,
     use: function (api) { S.api = api; },
     load: load,
@@ -1468,7 +1484,7 @@
     spent: spent,
     lastAlert: lastAlert,
     alertsRead: function () { return !!(S.data && Array.isArray(S.data.events)); },
-    _test: { state: S, cost: CH, triesHTML: triesHTML, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE,
+    _test: { state: S, cost: CH, triesHTML: triesHTML, rosterHTML: rosterHTML, pageOf: pageOf, aiTabHTML: aiTabHTML, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE,
       SPANS: SPANS, normAt: normAt, weekBuckets: weekBuckets, monthBuckets: monthBuckets, monday: monday, shift: shift,
       historyOf: historyOf, limitsOf: limitsOf, limitBody: limitBody, historyPath: historyPath, daysFromRows: daysFromRows,
       costAt: costAt, lineOf: lineOf, markOf: markOf, siteLimits: siteLimits, ownLimits: ownLimits, stepOf: stepOf }
