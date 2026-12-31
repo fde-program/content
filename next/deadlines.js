@@ -13,9 +13,11 @@
 
   function tickets(t) {
     if (!t) return { state: "unknown", status: "" };
-    if (!(t.total > 0)) return { state: "todo", status: "None written yet" };
-    if (t.done >= t.total) return { state: "done", status: "Tickets done" };
-    return { state: "todo", status: t.done + " of " + t.total + " done" };
+    // Written tickets can still be waiting for a verdict, so none reviewed is never late.
+    if (!(t.total > 0)) return { state: "unknown", status: "None reviewed yet" };
+    if (t.done >= t.total) return { state: "done", status: "Tickets signed off" };
+    var back = t.total - t.done;
+    return { state: "todo", status: t.done + " of " + t.total + " signed off", title: "Fix " + back + (back === 1 ? " ticket" : " tickets") + " sent back" };
   }
   var PR = {
     merged: { state: "done", status: "Pull request merged" },
