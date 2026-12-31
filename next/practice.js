@@ -113,12 +113,10 @@
     var flowEl = $("#iv-flow");
     var FLOWS = {
       interview: { steps: ["Customize", "Questions", "Scoring", "Results"], at: { lobby: 0, question: 1, scoring: 2, results: 3 } },
-      design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dscoring: 3, dresults: 4 } },
-      collab: { steps: ["Pick material", "Chat", "Feedback"], at: { collab: 0, cchat: 1, cresults: 2 } }
+      design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dscoring: 3, dresults: 4 } }
     };
     var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, graded: null, done: null, t0: 0, runWeeks: [], runCum: false, fold: false, rep: null };
     var sd = { track: null, pick: null, clar: [] };
-    var cb = { week: 1, days: [], id: null, who: "", left: 0, canFinish: false, closed: false, busy: false, log: [], res: null };
     var timers = [];
     function clearTimers() { timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = []; }
     function screen(name) { return $('[data-screen="' + name + '"]', root); }
@@ -151,7 +149,7 @@
     root.addEventListener("click", function (e) {
       var c = e.target.closest("[data-sd-continue]"); if (c) { sdContinue(c); return; }
       var b = e.target.closest("[data-mode],[data-track],[data-show]"); if (!b) return;
-      if (b.hasAttribute("data-mode")) { var m = b.getAttribute("data-mode"); show(m === "interview" ? "lobby" : m === "design" ? "track" : "collab"); }
+      if (b.hasAttribute("data-mode")) show(b.getAttribute("data-mode") === "interview" ? "lobby" : "track");
       else if (b.hasAttribute("data-track")) { sd = { track: b.getAttribute("data-track"), pick: null, clar: [] }; show("scen"); }
       else show(b.getAttribute("data-show"));
     });
@@ -510,19 +508,6 @@
         return { head: "Your score didn\u2019t come back", line: so + " Trying again asks for the score only.", steps: [first, "bad", "next"] };
       }
       return { head: "Working out your overall score", line: !lost ? "Grading is finished." : graded ? lost + " The rest are in." : lost, steps: [first, "now", "next"] };
-    }
-    /* chat text: ``` fences become code blocks with a Copy button, `ticks` become inline code, the rest is escaped prose */
-    function rich(t) {
-      var s = String(t == null ? "" : t), out = "", last = 0, m, re = /```([\w+-]*)[ \t]*\r?\n?([\s\S]*?)```/g;
-      function prose(p) {
-        p = p.replace(/^\n+|\n+$/g, ""); if (!p) return "";
-        return "<p>" + p.split(/(`[^`\n]+`)/).map(function (x) { return /^`[^`\n]+`$/.test(x) ? "<code>" + esc0(x.slice(1, -1)) + "</code>" : esc(x); }).join("").replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>") + "</p>";
-      }
-      while ((m = re.exec(s))) {
-        out += prose(s.slice(last, m.index)) + '<div class="cb-code"><div class="cb-code-h"><span>' + esc0((m[1] || "code").toLowerCase()) + '</span><button type="button" class="cb-copy" data-copy>Copy</button></div><pre><code>' + esc0((m[2] || "").replace(/\s+$/, "")) + "</code></pre></div>";
-        last = re.lastIndex;
-      }
-      return out + prose(s.slice(last));
     }
     var tts = ls("iv-tts", true), talk = 0;
     function speak(t) { if (STT && STT.tts) STT.tts.speak(t, tts); }
@@ -1642,144 +1627,6 @@
           if (b) { if (peeked === b) closePeek(); else openPeek(b); return; }
           if (!e.target.closest(".rep-pop")) closePeek();
         };
-      },
-      /* Collaborator Chat: the teammate and the grade come from the program, through live.js. The access code goes
-         only in the body of /collab/start; message and finish carry the chat's id. */
-      collab: function (el) {
-        var wk = W[cb.week - 1] || { days: [] }, L = live(), code = L ? L.code() : "";
-        el.innerHTML = '<h2 id="iv-c-h">Collaborator Chat</h2><p class="pr-hint" id="cb-sess" role="status"></p>' +
-          '<div class="iv-panel"><div class="iv-cols">' +
-          '<div class="pr-field"><label for="cb-week">Week</label><select class="pr-input" id="cb-week">' + W.map(function (w) { return '<option value="' + w.w + '"' + (w.w === cb.week ? " selected" : "") + ">Week " + w.w + "</option>"; }).join("") + "</select></div>" +
-          '<fieldset class="pr-field iv-fs"><legend class="pr-hint">Days (optional — leave empty for the whole week)</legend><div class="iv-days">' +
-          wk.days.map(function (d, i) { return '<button type="button" class="chip" data-cday="' + i + '" aria-pressed="' + (cb.days.indexOf(i) >= 0) + '" title="' + esc(d.t) + '">' + (F.WEEKDAYS || ["Mon", "Tue", "Wed", "Thu", "Fri"])[i] + '<span class="vh">: ' + esc(d.t) + "</span></button>"; }).join("") +
-          '</div><p class="pr-hint" id="cb-scope"></p></fieldset></div></div>' +
-          '<div class="iv-panel"><h3>How it works</h3><ol class="iv-how">' + PR.collabHow.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol></div>" +
-          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn btn-primary" id="cb-start">Start the chat</button></p><p class="pr-hint" id="cb-msg" role="status"></p>';
-        var sess = $("#cb-sess", el), startBtn = $("#cb-start", el), msg = $("#cb-msg", el);
-        if (!L) { sess.textContent = "The chat isn't available right now. Try again later."; startBtn.disabled = true; }
-        else if (!code) { sess.textContent = "Sign in to start a scored chat."; startBtn.disabled = true; }
-        function scope() {
-          $("#cb-scope", el).textContent = cb.days.length
-            ? cb.days.length + " day" + (cb.days.length > 1 ? "s" : "") + " selected. Your teammate's mix-up comes from this material."
-            : "Whole week. Your teammate's mix-up can come from anywhere this week.";
-        }
-        scope();
-        el.onchange = function (e) { if (e.target.id === "cb-week") { cb.week = +e.target.value; cb.days = []; RENDER.collab(el); $("#cb-week", el).focus(); } };
-        el.oninput = null;
-        el.onclick = function (e) {
-          var d = e.target.closest("[data-cday]");
-          if (d) { var i = +d.getAttribute("data-cday"), k = cb.days.indexOf(i); if (k >= 0) cb.days.splice(k, 1); else cb.days.push(i); d.setAttribute("aria-pressed", String(k < 0)); scope(); }
-          if (e.target.id === "cb-start" && !startBtn.disabled) begin();
-        };
-        function begin() {
-          var sel = cb.days.length ? cb.days.slice().sort() : wk.days.map(function (_, i) { return i; });
-          startBtn.disabled = true; msg.textContent = "Your teammate is typing…";
-          L.post("/collab/start", { passcode: L.code(), days: sel.map(function (i) { return slug(cb.week, i); }) }).then(function (r) {
-            var x = r.data || {};
-            if (r.ok && x.ok && x.sessionId) {
-              cb.id = x.sessionId; cb.who = x.colleague || "Your teammate"; cb.left = typeof x.messagesLeft === "number" ? x.messagesLeft : (x.maxTurns || 20) - (x.turnsUsed || 1);
-              cb.canFinish = false; cb.closed = false; cb.busy = false; cb.res = null;
-              cb.log = [{ by: "them", t: String(x.opening || "") }];
-              show("cchat"); return;
-            }
-            startBtn.disabled = false;
-            msg.textContent = x.error === "cap_reached" ? "You've used today's Collaborator Chats. Come back tomorrow."
-              : x.error === "bad_passcode" ? "Your sign-in wasn't recognized. Log out and sign in again."
-              : "Couldn't start the chat. Try again in a moment.";
-            if (x.error === "cap_reached" || x.error === "bad_passcode") startBtn.disabled = true;
-          }, function () { startBtn.disabled = false; msg.textContent = "Couldn't reach the program. Check your connection and try again."; });
-        }
-      },
-      cchat: function (el) {
-        var L = live(), mic = !!(STT && STT.supported && STT.supported());
-        el.innerHTML = '<h2 id="iv-cc-h">Chat with ' + esc(cb.who) + "</h2>" +
-          '<div class="iv-panel"><div class="pc-panel-head"><p class="pr-hint">Help them see where they went wrong. Ask questions, explain, share a resource or a small code fix. Code in ``` fences shows as code.</p>' +
-          '<p class="cb-left" id="cb-left" role="status"></p></div>' +
-          '<ol class="pc-log" id="cb-log" aria-label="Chat with ' + esc(cb.who) + '"></ol>' +
-          '<p class="pc-typing" id="cb-typing"></p>' +
-          '<form class="pc-compose" id="cb-form"><label class="vh" for="cb-in">Your reply</label><div class="pc-row cb-row">' +
-          '<textarea class="pr-input" id="cb-in" rows="3" maxlength="4000" placeholder="Type your reply. Ctrl+Enter or Cmd+Enter sends."></textarea>' +
-          (mic ? '<button type="button" class="btn btn-quiet" id="cb-mic" aria-pressed="false">Speak</button>' : "") +
-          '<button type="submit" class="btn btn-primary" id="cb-send">Send</button></div></form>' +
-          '<p class="iv-row"><button type="button" class="btn btn-primary" id="cb-finish" disabled>Finish and get feedback</button><button type="button" class="btn btn-quiet" data-show="arena">Leave the chat</button></p>' +
-          '<p class="pr-hint" id="cb-fmsg" role="status">Finish unlocks after a couple of replies.</p></div>';
-        var log = $("#cb-log", el), input = $("#cb-in", el), send = $("#cb-send", el), fin = $("#cb-finish", el), typing = $("#cb-typing", el), fmsg = $("#cb-fmsg", el), micBtn = $("#cb-mic", el);
-        function draw() {
-          log.innerHTML = cb.log.map(function (m) {
-            if (m.by === "sys") return '<li class="pc-found">' + esc(m.t) + "</li>";
-            var me = m.by === "me";
-            return '<li class="pc-msg cb-msg" data-from="' + (me ? "learner" : "lead") + '"><span class="pc-msg-meta">' + (me ? "You" : esc(cb.who)) + '</span><div class="cb-body">' + rich(m.t) + "</div></li>";
-          }).join("");
-          log.scrollTop = log.scrollHeight;
-          var n = Math.max(0, cb.left | 0);
-          $("#cb-left", el).textContent = n + " message" + (n === 1 ? "" : "s") + " left";
-          $("#cb-left", el).toggleAttribute("data-low", n <= 3);
-          input.disabled = send.disabled = cb.closed || cb.busy;
-          if (micBtn) micBtn.disabled = cb.closed || cb.busy;
-          fin.disabled = !cb.canFinish || cb.busy;
-          if (cb.canFinish && !cb.busy) fmsg.textContent = cb.closed ? "That's the message limit. Finish to get your feedback." : "Finish whenever it feels resolved.";
-        }
-        function stopMic() { if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; } if (micBtn) { micBtn.setAttribute("aria-pressed", "false"); micBtn.textContent = "Speak"; } }
-        function go() {
-          var t = input.value.trim();
-          if (!t || cb.busy || cb.closed) { if (!t) input.focus(); return; }
-          stopMic();
-          cb.busy = true; cb.log.push({ by: "me", t: t }); input.value = ""; typing.textContent = cb.who + " is typing…"; draw();
-          L.post("/collab/message", { sessionId: cb.id, text: t }).then(function (r) {
-            var x = r.data || {}; cb.busy = false; typing.textContent = "";
-            if (r.ok && x.ok) {
-              cb.log.push({ by: "them", t: String(x.reply || "") });
-              say(cb.who + " replied: " + String(x.reply || "").slice(0, 300));
-              if (typeof x.messagesLeft === "number") cb.left = x.messagesLeft;
-              if (x.canFinish) cb.canFinish = true;
-              if (x.capped) { cb.closed = true; cb.canFinish = true; cb.log.push({ by: "sys", t: "That's the message limit. Wrap up and finish for feedback." }); }
-            } else if (x.error === "cap_reached") {
-              cb.closed = true; cb.canFinish = true; cb.left = 0; cb.log.pop(); input.value = t;
-              cb.log.push({ by: "sys", t: "That's the message limit. Finish for feedback." });
-            } else { cb.log.pop(); input.value = t; typing.textContent = cb.who + " didn't answer. Send it again."; }
-            draw(); (cb.closed ? fin : input).focus();
-          }, function () { cb.busy = false; cb.log.pop(); input.value = t; typing.textContent = "Couldn't reach the program. Send it again."; draw(); });
-        }
-        $("#cb-form", el).onsubmit = function (e) { e.preventDefault(); go(); };
-        log.onclick = function (e) {
-          var b = e.target.closest("[data-copy]"); if (!b) return;
-          var c = b.closest(".cb-code"), txt = c ? $("code", c).textContent : "";
-          try { navigator.clipboard.writeText(txt).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1400); }, function () {}); } catch (err) { /* clipboard blocked */ }
-        };
-        input.onkeydown = function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); } };
-        if (micBtn) micBtn.onclick = function () {
-          if (curRec) { stopMic(); input.focus(); return; }
-          var base = input.value ? input.value.replace(/\s+$/, "") + " " : "";
-          curRec = STT.createRecorder({
-            onUpdate: function (t) { input.value = (base + t).slice(0, 4000); },
-            onError: function (k) { stopMic(); if (k !== "no-speech" && k !== "aborted") typing.textContent = "Speech capture isn't working in this browser right now, so type your reply."; },
-            onEnd: function () { curRec = null; if (micBtn) { micBtn.setAttribute("aria-pressed", "false"); micBtn.textContent = "Speak"; } }
-          });
-          micBtn.setAttribute("aria-pressed", "true"); micBtn.textContent = "Stop";
-          try { curRec.start(); } catch (e) { stopMic(); }
-        };
-        fin.onclick = function () {
-          if (!cb.canFinish || cb.busy) return;
-          stopMic(); cb.busy = true; fmsg.textContent = "Scoring the chat. This takes a few seconds."; draw();
-          L.post("/collab/finish", { sessionId: cb.id }).then(function (r) {
-            var x = r.data || {}; cb.busy = false;
-            if (r.ok && x.ok) { cb.res = x; show("cresults"); return; }
-            fmsg.textContent = x.error === "too_short" ? "Chat a bit more before finishing, at least a couple of replies." : "Couldn't score the chat. Try Finish again.";
-            if (x.error === "too_short" && !cb.closed) cb.canFinish = false;
-            draw();
-          }, function () { cb.busy = false; fmsg.textContent = "Couldn't reach the program. Try Finish again."; draw(); });
-        };
-        draw();
-      },
-      cresults: function (el) {
-        var x = cb.res || {}, dm = x.dims || {};
-        function li(a) { return (a || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }
-        el.innerHTML = '<h2 id="iv-cr-h">Collaborator Chat feedback</h2>' +
-          '<div class="iv-panel"><p class="iv-score"><b class="num">' + (typeof x.score === "number" ? x.score : "—") + '</b><span class="pr-hint">/100</span>' + (x.practice ? '<span class="chip">Practice account, not recorded</span>' : "") + "</p>" +
-          '<p class="iv-sum">' + (x.colleagueResolved ? esc(cb.who) + " came away understanding it." : esc(cb.who) + " is still working through it. How you collaborated is what counts.") + "</p>" +
-          '<div class="iv-dims">' + [["Collaboration", dm.collaboration], ["Curiosity", dm.curiosity], ["Resourcefulness", dm.resourcefulness], ["Sincerity", dm.sincerity]].map(function (d) { return '<p class="iv-dim"><span>' + d[0] + '</span><b class="num">' + (typeof d[1] === "number" ? d[1] : "—") + "</b></p>"; }).join("") + "</div></div>" +
-          '<div class="iv-panel iv-two"><div><h3>What you did well</h3><ul>' + (li(x.strengths) || "<li>None noted.</li>") + "</ul></div><div><h3>To grow</h3><ul>" + (li(x.improvements) || "<li>None noted.</li>") + "</ul></div></div>" +
-          '<p class="iv-row"><button type="button" class="btn btn-primary" data-show="collab">New chat</button><button type="button" class="btn btn-quiet" data-show="arena">Back to the arena</button></p>';
       },
       playbook: function (el) {
         el.innerHTML = '<h2 id="iv-p-h">System design playbook</h2><p class="iv-lede">' + esc(C.playbook || "") + "</p>" +

@@ -191,7 +191,7 @@
 
 /* ---------- Arena cards, question and scoring ---------- */
 /* The arena and the interview's screens use the page column's full width (practice.css caps a screen at
-   60rem). The system design and collaborator screens keep that cap. */
+   60rem). The system design screens keep that cap. */
 .iv-screen:is([data-screen="arena"], [data-screen="lobby"], [data-screen="question"], [data-screen="scoring"], [data-screen="results"]) { max-width: none; }
 
 /* Start page cards: a line icon, plain copy, a footer line of facts pushed to the bottom. */
