@@ -88,7 +88,7 @@
     "next/practice.css": {
       "font-size": 2,
       "color": 1,
-      "radius": 2,
+      "radius": 1,
       "motion": 1
     },
     "next/practice.js": {
@@ -118,9 +118,6 @@
     },
     "next/shell.js": {
       "color": 2
-    },
-    "next/survey.html": {
-      "color": 1
     },
     "next/system-design.html": {
       "color": 1
@@ -201,7 +198,6 @@
     "weeks/w01/d4a.html",
     "weeks/w01/d4b.html",
     "weeks/w01/d5.html",
-    "weeks/w01/survey.html",
     "weeks/w02/w02d1.html",
     "weeks/w02/w02d2.html",
     "weeks/w02/w02d3.html",

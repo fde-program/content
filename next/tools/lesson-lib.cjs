@@ -113,7 +113,7 @@ function nextPage(abs) {
   let m;
   if ((m = /^weeks\/w01\/d([1-5])\.html$/.exec(abs))) return "w01d" + m[1] + ".html";
   if ((m = /^weeks\/w(\d\d)\/w\1d([1-5])\.html$/.exec(abs))) return "w" + m[1] + "d" + m[2] + ".html";
-  return { "weeks/w01/survey.html": "survey.html", "market-brief.html": "news.html", "atlas/index.html": "atlas.html", "atlas": "atlas.html",
+  return { "market-brief.html": "news.html", "atlas/index.html": "atlas.html", "atlas": "atlas.html",
     "index.html": "index.html", "alt-research.html": "alternatives.html", "system-design.html": "system-design.html",
     "coding-prep.html": "coding-prep.html", "persona-communications.html": "persona-communications.html" }[abs] || null;
 }

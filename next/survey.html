@@ -1,126 +1,25 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
-<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="shell.css">
-<meta name="fde-shell" content="next">
-<meta name="fde-root" content="../">
-<title>Weekly Survey | FDE program</title>
-<meta name="description" content="A short weekly feedback form: time and difficulty per topic, plus the week as a whole.">
-<link rel="stylesheet" href="learner.css">
-<link rel="stylesheet" href="practice.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Weekly survey | FDE program</title>
+<!-- Retired page. The weekly survey is gone. This only forwards to the curriculum, keeping the address's
+     ?query and #hash for links people bookmarked or got in an email. Answers already saved in a browser
+     or sent to the program are untouched: no code here reads, moves or clears them. -->
+<script>
+(function () {
+  var l = window.location;
+  l.replace("index.html" + (l.search || "") + (l.hash || ""));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=index.html"></noscript>
+<link rel="canonical" href="index.html">
 </head>
-<body data-page="survey">
-<a class="skip" href="#main">Skip to content</a>
-<header class="topbar material">
-  <div class="wrap topbar-in">
-    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
-      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="brand-text">FDE program</span>
-    </a>
-    <nav class="topnav" aria-label="Primary">
-      <a href="index.html">Curriculum</a>
-      <a href="index.html#resources" data-nav="resources" aria-current="true">Resources</a>
-      <a href="client-lead.html">Client</a>
-      <a href="news.html" data-nav="news">News</a>
-    </nav>
-    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
-    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
-  </div>
-</header>
-
-<main id="main" tabindex="-1">
-  <div class="wrap">
-    <div class="page-head is-work">
-      <div>
-        <h1>Week 1: How did it go?</h1>
-        <p class="page-sub">Two minutes. Honest numbers help us keep the week sane, especially the quota question.</p>
-      </div>
-    </div>
-<div class="sv-progress"><p class="num" id="sv-prog">0 of 7 topics answered</p><div class="sv-bar" aria-hidden="true"><i id="sv-bar"></i></div></div><div class="pr-stepper" id="sv-steps" data-stepper>
-    <nav class="pr-pips" aria-label="Steps"><ol><li><button type="button" class="pr-pip" data-go="0"><span class="pr-pip-n num">1</span><span class="pr-pip-t">Mon</span></button></li><li><button type="button" class="pr-pip" data-go="1"><span class="pr-pip-n num">2</span><span class="pr-pip-t">Tue</span></button></li><li><button type="button" class="pr-pip" data-go="2"><span class="pr-pip-n num">3</span><span class="pr-pip-t">Wed</span></button></li><li><button type="button" class="pr-pip" data-go="3"><span class="pr-pip-n num">4</span><span class="pr-pip-t">Thu</span></button></li><li><button type="button" class="pr-pip" data-go="4"><span class="pr-pip-n num">5</span><span class="pr-pip-t">Fri</span></button></li><li><button type="button" class="pr-pip" data-go="5"><span class="pr-pip-n num">6</span><span class="pr-pip-t">Project work</span></button></li><li><button type="button" class="pr-pip" data-go="6"><span class="pr-pip-n num">7</span><span class="pr-pip-t">Weekly system-design challenge</span></button></li><li><button type="button" class="pr-pip" data-go="7"><span class="pr-pip-n num">8</span><span class="pr-pip-t">The week</span></button></li><li><button type="button" class="pr-pip" data-go="8"><span class="pr-pip-n num">9</span><span class="pr-pip-t">Submit</span></button></li></ol></nav>
-    <div class="pr-steps"><section class="pr-step" id="t0" data-step="0" aria-labelledby="t0-h">
-      <h2 class="pr-step-h" id="t0-h" tabindex="-1">LLM fundamentals (context, tokens, sampling, hallucination)</h2>
-      <p class="pr-hint">Monday</p>
-        <div class="pr-field sv-min"><label for="min0">Minutes</label><input class="pr-input num" id="min0" type="number" min="0" inputmode="numeric" placeholder="min" data-sv="min0"></div>
-        <fieldset class="sv-scale"><legend>Difficulty (1 easy–5 hard)</legend><div class="sv-opts"><label><input type="radio" name="diff0" value="1" data-sv="diff0"><span class="num">1</span></label><label><input type="radio" name="diff0" value="2" data-sv="diff0"><span class="num">2</span></label><label><input type="radio" name="diff0" value="3" data-sv="diff0"><span class="num">3</span></label><label><input type="radio" name="diff0" value="4" data-sv="diff0"><span class="num">4</span></label><label><input type="radio" name="diff0" value="5" data-sv="diff0"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>easy</span><span>hard</span></p></fieldset>
-        <fieldset class="sv-scale"><legend>Confidence after (1–5)</legend><div class="sv-opts"><label><input type="radio" name="conf0" value="1" data-sv="conf0"><span class="num">1</span></label><label><input type="radio" name="conf0" value="2" data-sv="conf0"><span class="num">2</span></label><label><input type="radio" name="conf0" value="3" data-sv="conf0"><span class="num">3</span></label><label><input type="radio" name="conf0" value="4" data-sv="conf0"><span class="num">4</span></label><label><input type="radio" name="conf0" value="5" data-sv="conf0"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>lost</span><span>solid</span></p></fieldset>
-    </section>
-<section class="pr-step" id="t1" data-step="1" aria-labelledby="t1-h">
-      <h2 class="pr-step-h" id="t1-h" tabindex="-1">Model selection + API integration patterns</h2>
-      <p class="pr-hint">Tuesday</p>
-        <div class="pr-field sv-min"><label for="min1">Minutes</label><input class="pr-input num" id="min1" type="number" min="0" inputmode="numeric" placeholder="min" data-sv="min1"></div>
-        <fieldset class="sv-scale"><legend>Difficulty (1 easy–5 hard)</legend><div class="sv-opts"><label><input type="radio" name="diff1" value="1" data-sv="diff1"><span class="num">1</span></label><label><input type="radio" name="diff1" value="2" data-sv="diff1"><span class="num">2</span></label><label><input type="radio" name="diff1" value="3" data-sv="diff1"><span class="num">3</span></label><label><input type="radio" name="diff1" value="4" data-sv="diff1"><span class="num">4</span></label><label><input type="radio" name="diff1" value="5" data-sv="diff1"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>easy</span><span>hard</span></p></fieldset>
-        <fieldset class="sv-scale"><legend>Confidence after (1–5)</legend><div class="sv-opts"><label><input type="radio" name="conf1" value="1" data-sv="conf1"><span class="num">1</span></label><label><input type="radio" name="conf1" value="2" data-sv="conf1"><span class="num">2</span></label><label><input type="radio" name="conf1" value="3" data-sv="conf1"><span class="num">3</span></label><label><input type="radio" name="conf1" value="4" data-sv="conf1"><span class="num">4</span></label><label><input type="radio" name="conf1" value="5" data-sv="conf1"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>lost</span><span>solid</span></p></fieldset>
-    </section>
-<section class="pr-step" id="t2" data-step="2" aria-labelledby="t2-h">
-      <h2 class="pr-step-h" id="t2-h" tabindex="-1">Prompt engineering + FDE Situation (model requirements)</h2>
-      <p class="pr-hint">Wednesday</p>
-        <div class="pr-field sv-min"><label for="min2">Minutes</label><input class="pr-input num" id="min2" type="number" min="0" inputmode="numeric" placeholder="min" data-sv="min2"></div>
-        <fieldset class="sv-scale"><legend>Difficulty (1 easy–5 hard)</legend><div class="sv-opts"><label><input type="radio" name="diff2" value="1" data-sv="diff2"><span class="num">1</span></label><label><input type="radio" name="diff2" value="2" data-sv="diff2"><span class="num">2</span></label><label><input type="radio" name="diff2" value="3" data-sv="diff2"><span class="num">3</span></label><label><input type="radio" name="diff2" value="4" data-sv="diff2"><span class="num">4</span></label><label><input type="radio" name="diff2" value="5" data-sv="diff2"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>easy</span><span>hard</span></p></fieldset>
-        <fieldset class="sv-scale"><legend>Confidence after (1–5)</legend><div class="sv-opts"><label><input type="radio" name="conf2" value="1" data-sv="conf2"><span class="num">1</span></label><label><input type="radio" name="conf2" value="2" data-sv="conf2"><span class="num">2</span></label><label><input type="radio" name="conf2" value="3" data-sv="conf2"><span class="num">3</span></label><label><input type="radio" name="conf2" value="4" data-sv="conf2"><span class="num">4</span></label><label><input type="radio" name="conf2" value="5" data-sv="conf2"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>lost</span><span>solid</span></p></fieldset>
-    </section>
-<section class="pr-step" id="t3" data-step="3" aria-labelledby="t3-h">
-      <h2 class="pr-step-h" id="t3-h" tabindex="-1">Token optimization + output guardrails</h2>
-      <p class="pr-hint">Thursday</p>
-        <div class="pr-field sv-min"><label for="min3">Minutes</label><input class="pr-input num" id="min3" type="number" min="0" inputmode="numeric" placeholder="min" data-sv="min3"></div>
-        <fieldset class="sv-scale"><legend>Difficulty (1 easy–5 hard)</legend><div class="sv-opts"><label><input type="radio" name="diff3" value="1" data-sv="diff3"><span class="num">1</span></label><label><input type="radio" name="diff3" value="2" data-sv="diff3"><span class="num">2</span></label><label><input type="radio" name="diff3" value="3" data-sv="diff3"><span class="num">3</span></label><label><input type="radio" name="diff3" value="4" data-sv="diff3"><span class="num">4</span></label><label><input type="radio" name="diff3" value="5" data-sv="diff3"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>easy</span><span>hard</span></p></fieldset>
-        <fieldset class="sv-scale"><legend>Confidence after (1–5)</legend><div class="sv-opts"><label><input type="radio" name="conf3" value="1" data-sv="conf3"><span class="num">1</span></label><label><input type="radio" name="conf3" value="2" data-sv="conf3"><span class="num">2</span></label><label><input type="radio" name="conf3" value="3" data-sv="conf3"><span class="num">3</span></label><label><input type="radio" name="conf3" value="4" data-sv="conf3"><span class="num">4</span></label><label><input type="radio" name="conf3" value="5" data-sv="conf3"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>lost</span><span>solid</span></p></fieldset>
-    </section>
-<section class="pr-step" id="t4" data-step="4" aria-labelledby="t4-h">
-      <h2 class="pr-step-h" id="t4-h" tabindex="-1">Code review + cloud parity + prompt library + executive/technical readout</h2>
-      <p class="pr-hint">Friday</p>
-        <div class="pr-field sv-min"><label for="min4">Minutes</label><input class="pr-input num" id="min4" type="number" min="0" inputmode="numeric" placeholder="min" data-sv="min4"></div>
-        <fieldset class="sv-scale"><legend>Difficulty (1 easy–5 hard)</legend><div class="sv-opts"><label><input type="radio" name="diff4" value="1" data-sv="diff4"><span class="num">1</span></label><label><input type="radio" name="diff4" value="2" data-sv="diff4"><span class="num">2</span></label><label><input type="radio" name="diff4" value="3" data-sv="diff4"><span class="num">3</span></label><label><input type="radio" name="diff4" value="4" data-sv="diff4"><span class="num">4</span></label><label><input type="radio" name="diff4" value="5" data-sv="diff4"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>easy</span><span>hard</span></p></fieldset>
-        <fieldset class="sv-scale"><legend>Confidence after (1–5)</legend><div class="sv-opts"><label><input type="radio" name="conf4" value="1" data-sv="conf4"><span class="num">1</span></label><label><input type="radio" name="conf4" value="2" data-sv="conf4"><span class="num">2</span></label><label><input type="radio" name="conf4" value="3" data-sv="conf4"><span class="num">3</span></label><label><input type="radio" name="conf4" value="4" data-sv="conf4"><span class="num">4</span></label><label><input type="radio" name="conf4" value="5" data-sv="conf4"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>lost</span><span>solid</span></p></fieldset>
-    </section>
-<section class="pr-step" id="t5" data-step="5" aria-labelledby="t5-h">
-      <h2 class="pr-step-h" id="t5-h" tabindex="-1">Project work (your brownfield project)</h2>
-      
-        <div class="pr-field sv-min"><label for="min5">Minutes</label><input class="pr-input num" id="min5" type="number" min="0" inputmode="numeric" placeholder="min" data-sv="min5"></div>
-        <fieldset class="sv-scale"><legend>Difficulty (1 easy–5 hard)</legend><div class="sv-opts"><label><input type="radio" name="diff5" value="1" data-sv="diff5"><span class="num">1</span></label><label><input type="radio" name="diff5" value="2" data-sv="diff5"><span class="num">2</span></label><label><input type="radio" name="diff5" value="3" data-sv="diff5"><span class="num">3</span></label><label><input type="radio" name="diff5" value="4" data-sv="diff5"><span class="num">4</span></label><label><input type="radio" name="diff5" value="5" data-sv="diff5"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>easy</span><span>hard</span></p></fieldset>
-        <fieldset class="sv-scale"><legend>Confidence after (1–5)</legend><div class="sv-opts"><label><input type="radio" name="conf5" value="1" data-sv="conf5"><span class="num">1</span></label><label><input type="radio" name="conf5" value="2" data-sv="conf5"><span class="num">2</span></label><label><input type="radio" name="conf5" value="3" data-sv="conf5"><span class="num">3</span></label><label><input type="radio" name="conf5" value="4" data-sv="conf5"><span class="num">4</span></label><label><input type="radio" name="conf5" value="5" data-sv="conf5"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>lost</span><span>solid</span></p></fieldset>
-    </section>
-<section class="pr-step" id="t6" data-step="6" aria-labelledby="t6-h">
-      <h2 class="pr-step-h" id="t6-h" tabindex="-1">Weekly system-design challenge</h2>
-      
-        <div class="pr-field sv-min"><label for="min6">Minutes</label><input class="pr-input num" id="min6" type="number" min="0" inputmode="numeric" placeholder="min" data-sv="min6"></div>
-        <fieldset class="sv-scale"><legend>Difficulty (1 easy–5 hard)</legend><div class="sv-opts"><label><input type="radio" name="diff6" value="1" data-sv="diff6"><span class="num">1</span></label><label><input type="radio" name="diff6" value="2" data-sv="diff6"><span class="num">2</span></label><label><input type="radio" name="diff6" value="3" data-sv="diff6"><span class="num">3</span></label><label><input type="radio" name="diff6" value="4" data-sv="diff6"><span class="num">4</span></label><label><input type="radio" name="diff6" value="5" data-sv="diff6"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>easy</span><span>hard</span></p></fieldset>
-        <fieldset class="sv-scale"><legend>Confidence after (1–5)</legend><div class="sv-opts"><label><input type="radio" name="conf6" value="1" data-sv="conf6"><span class="num">1</span></label><label><input type="radio" name="conf6" value="2" data-sv="conf6"><span class="num">2</span></label><label><input type="radio" name="conf6" value="3" data-sv="conf6"><span class="num">3</span></label><label><input type="radio" name="conf6" value="4" data-sv="conf6"><span class="num">4</span></label><label><input type="radio" name="conf6" value="5" data-sv="conf6"><span class="num">5</span></label></div><p class="sv-cap" aria-hidden="true"><span>lost</span><span>solid</span></p></fieldset>
-    </section>
-<section class="pr-step" id="week" data-step="7" aria-labelledby="week-h">
-      <h2 class="pr-step-h" id="week-h" tabindex="-1">The week as a whole</h2>
-      <div class="pr-field"><label for="sv-hours">Total hours on the program this week</label><input class="pr-input num" id="sv-hours" type="number" min="0" step="0.5" inputmode="decimal" data-sv="hours" placeholder="e.g. 38"></div><div class="pr-field"><label for="sv-pace">Overall pace</label><select class="pr-input" id="sv-pace" data-sv="pace"><option value="">Choose one</option><option>Too slow / not enough to do</option><option>About right</option><option>Too much / overwhelming</option></select></div><div class="pr-field"><label for="sv-quota">Did the <b>$20 Claude Pro</b> usage limit ever block your work this week?</label><select class="pr-input" id="sv-quota" data-sv="quota"><option value="">Choose one</option><option>Never</option><option>Once or twice, minor</option><option>Often — it slowed me down</option><option>Hard blocker — could not finish work</option></select></div><div class="pr-field"><label for="sv-stuck">What took the longest / where did you get stuck?</label><textarea id="sv-stuck" rows="3" data-sv="stuck" placeholder="be specific"></textarea></div><div class="pr-field"><label for="sv-feedback">Anything confusing, broken, or missing in the materials?</label><textarea id="sv-feedback" rows="3" data-sv="feedback"></textarea></div>
-    </section>
-<section class="pr-step" id="review" data-step="8" aria-labelledby="review-h">
-      <h2 class="pr-step-h" id="review-h" tabindex="-1">Check and submit</h2>
-      <div id="sv-summary"><p class="pr-hint">Your answers show here once you have filled them in.</p></div><p class="iv-row"><button type="button" class="btn btn-primary" id="sv-submit">Submit weekly survey</button> <span class="pr-hint" id="sv-msg" aria-live="polite"></span></p>
-    </section></div>
-    <div class="pr-stepbar" hidden>
-      <button type="button" class="btn btn-quiet" data-prev>Previous</button>
-      <p class="pr-count num" aria-live="polite"></p>
-      <button type="button" class="btn btn-primary" data-next>Next</button>
-    </div>
-  </div>
-  </div>
+<body>
+<main>
+  <p>The weekly survey has been retired. <a href="index.html">Open the curriculum</a>.</p>
 </main>
-
-<footer class="site-foot">
-  <div class="wrap"><p>FDE program.</p><p><a class="linkish" href="index.html#resources">All resources</a></p></div>
-</footer>
-
-<script src="data.js"></script>
-<script src="pages.js"></script>
-<script src="shell.js"></script>
-<script>window.PR = {"topics":["Mon · LLM fundamentals (context, tokens, sampling, hallucination)","Tue · Model selection + API integration patterns","Wed · Prompt engineering + FDE Situation (model requirements)","Thu · Token optimization + output guardrails","Fri · Code review + cloud parity + prompt library + executive/technical readout","Project work (your brownfield project)","Weekly system-design challenge"],"cols":["Reading / activity","Minutes","Difficulty (1 easy–5 hard)","Confidence after (1–5)"],"qs":[{"label":"Total hours on the program this week","k":"hours","kind":"number","opts":[],"ph":"e.g. 38"},{"label":"Overall pace","k":"pace","kind":"select","opts":["Too slow / not enough to do","About right","Too much / overwhelming"],"ph":""},{"label":"Did the \u003cb>$20 Claude Pro\u003c/b> usage limit ever block your work this week?","k":"quota","kind":"select","opts":["Never","Once or twice, minor","Often — it slowed me down","Hard blocker — could not finish work"],"ph":""},{"label":"What took the LONGEST / where did you get stuck?","k":"stuck","kind":"textarea","opts":[],"ph":"be specific"},{"label":"Anything confusing, broken, or missing in the materials?","k":"feedback","kind":"textarea","opts":[],"ph":""}],"week":"01"};</script>
-<script src="../assets/js/roster.js"></script>
-<script src="../assets/js/auth.js"></script>
-<script src="learner.js"></script>
-<script src="live.js"></script>
-<script src="practice.js"></script>
 </body>
 </html>

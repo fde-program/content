@@ -71,8 +71,6 @@ window.PAGES = [
     when: "Weekly", purpose: "Spoken interview practice and system design reps, scored by AI critics." },
   { file: "coding-prep.html", group: "Interview prep", title: "Coding challenge prep", need: "",
     when: "", purpose: "Tiered modules to clear the coding-screen bar: read, watch, solve the essentials, then the reps." },
-  { file: "survey.html", group: "Think and reflect", title: "Weekly survey", need: "",
-    when: "Weekly", purpose: "Two minutes on how the week went: time, difficulty and confidence per topic, plus the week as a whole." },
   { file: "privacy.html", group: "Reference", title: "Privacy notice", need: "",
     when: "", purpose: "What the site keeps about you, for how long, who sees it and which outside services handle it." },
   { file: "w05d1.html", group: "Curriculum", title: "Week 5, Day 1: What hangs together, and who needs to know", need: "required",

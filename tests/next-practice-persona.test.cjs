@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", "next", f), "utf8");
-const PAGES = ["ai-interview.html", "coding-prep.html", "survey.html", "persona-communications.html"];
+const PAGES = ["ai-interview.html", "coding-prep.html", "persona-communications.html"];
 
 test("AC-PP-1: practice and persona pages use the shared title, switch, tabs and notes, with no copies of their own", () => {
   for (const f of PAGES) assert.match(read(f), /<div class="page-head is-work">\s*<div>\s*<h1>/, f + " uses the work-page title");
@@ -20,12 +20,6 @@ test("AC-PP-1: practice and persona pages use the shared title, switch, tabs and
   const css = read("practice.css") + read("persona.css");
   assert.doesNotMatch(css, /\.(cd-tier|cd-mod-pill|pcs-proj-tab|pcs-tab)\b/, "no second copy of the switch or the tabs");
   assert.doesNotMatch(css, /\.(pr-pips ol|cd-mods|pcs-tabs)[^{]*\{[^}]*overflow-x/, "no step or tab is hidden in a sideways strip");
-});
-
-test("AC-PP-2: what a survey stores and sends is worded exactly as before", () => {
-  const html = read("survey.html");
-  for (const o of ["Often — it slowed me down", "Hard blocker — could not finish work"]) assert.ok(html.includes("<option>" + o + "</option>"), o);
-  assert.match(html, /"Mon · LLM fundamentals \(context, tokens, sampling, hallucination\)"/, "topic names are part of the record");
 });
 
 test("AC-PP-3: every coding problem keeps its row, its checkbox id and a label around the checkbox", () => {

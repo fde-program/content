@@ -1,6 +1,6 @@
-/* Practice pages template: interview, coding and survey pages.
+/* Practice pages template: the interview and coding pages.
    Uses only shell tokens (see the header of shell.css). Prefixes: pr- shared, pc- chat, iv- interview,
-   cd- coding, sv- survey. */
+   cd- coding. */
 
 /* ---------- shared ---------- */
 .pr-note { margin-top: 24px; color: var(--text-muted); }
@@ -16,48 +16,14 @@
 select.pr-input { appearance: auto; }
 .iv-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
 
-/* ---------- stepper (survey) ---------- */
-.pr-stepper, .iv-flow, .iv, .cd-mods { scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px); }
-.pr-stepper { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-.pr-pips ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
-.pr-pip {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px;
-  border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text-muted);
-  font-size: var(--t-label); font-weight: 600; white-space: nowrap; transition: transform var(--dur-press) var(--ease-out);
-}
-.pr-pip:active { transform: scale(0.97); }
-.pr-pip-n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); color: var(--text); }
-.pr-pip[data-done] .pr-pip-n { background: var(--text); color: var(--bg); }
-.pr-pip[aria-current="step"] { color: var(--text); background: var(--surface-2); }
-.pr-pip[aria-current="step"] .pr-pip-n { background: var(--accent-fill); color: var(--on-fill); }
-@media (hover: hover) and (pointer: fine) { .pr-pip:hover { color: var(--text); } }
-.pr-step { max-width: 52rem; }
-html:not(.js) .pr-step + .pr-step { margin-top: 40px; }
-.pr-step-h { overflow-wrap: break-word; min-width: 0; font-size: var(--t-title); line-height: 1.15; }
-.pr-step-h:focus { outline: none; }
-.pr-step > p, .pr-step > ol, .pr-step > ul { margin-top: 12px; max-width: var(--measure); }
-.pr-step > ol, .pr-step > ul { padding-left: 20px; display: grid; gap: 10px; }
-.pr-stepbar { display: flex; align-items: center; gap: 12px; max-width: 52rem; }
-.pr-count { flex: 1; text-align: center; font-size: var(--t-small); color: var(--text-muted); }
-html.js .pr-stepper .pr-step:not([data-current]) { display: none; }
-html.js .pr-stepbar { display: flex; }
-html:not(.js) .pr-pips { display: none; }
-.pr-step[data-enter="fwd"] { animation: pr-in-fwd var(--dur-swap) var(--ease-out); }
-.pr-step[data-enter="back"] { animation: pr-in-back var(--dur-swap) var(--ease-out); }
+.iv-flow, .iv, .cd-mods { scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px); }
 @keyframes pr-in-fwd { from { opacity: 0; transform: translateX(24px); } }
 @keyframes pr-in-back { from { opacity: 0; transform: translateX(-24px); } }
 @keyframes pr-fade { from { opacity: 0; } }
 
-/* ---------- persona ---------- */
+/* ---------- chat ---------- */
 .pc { margin-top: 28px; }
-.pc-req { padding: 14px 16px; border-radius: var(--r-panel); box-shadow: inset 0 0 0 1px var(--hairline); display: grid; gap: 8px; }
-.pc-req[data-found] { background: var(--accent-wash); box-shadow: none; }
-.pc-req h3 { font-size: var(--t-body); font-weight: 650; }
-.pc-req dl { margin: 0; display: grid; gap: 8px; font-size: var(--t-small); }
-.pc-req dt { font-weight: 650; }
-.pc-req dd { margin: 0; }
 
-/* chat */
 .pc-typing { font-size: var(--t-label); color: var(--text-muted); min-height: 20px; padding: 2px 6px; }
 .pc-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .pc-row textarea { flex: 1 1 220px; }
@@ -99,7 +65,6 @@ html:not(.js) .pr-pips { display: none; }
 .iv-q-t { font-size: var(--t-prose); line-height: 1.5; font-weight: 550; max-width: var(--measure); }
 .iv-panel h4 { margin: 14px 0 6px; font-size: var(--t-small); }
 .iv-panel h4 + ul { padding-left: 18px; display: grid; gap: 6px; font-size: var(--t-small); }
-.sv-dl { margin-top: 16px; }
 .iv-slider { width: 100%; accent-color: var(--accent-fill); min-height: 44px; }
 .iv-est { display: inline-grid; padding: 8px 14px; border-radius: var(--r-panel); background: var(--surface-2); }
 .iv-est b { font-size: var(--t-title); }
@@ -335,37 +300,15 @@ input:checked ~ .cd-done { display: block; color: var(--healthy); }
   .cd [data-go]:is(*, :hover), .cd-sheet .cd-send:not(:disabled):is(*, :hover) { forced-color-adjust: none; background: ButtonText; color: ButtonFace; }
 }
 
-/* ---------- survey ---------- */
-.sv-progress { margin-top: 24px; display: flex; align-items: center; gap: 12px; font-size: var(--t-small); color: var(--text-muted); }
-.sv-bar { flex: 1; max-width: 240px; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.sv-bar i { display: block; height: 100%; width: 100%; background: var(--healthy); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform var(--dur-swap) var(--ease-out); }
-.sv-min { max-width: 12rem; }
-.sv-scale { margin: 20px 0 0; padding: 0; border: 0; max-width: 26rem; }
-.sv-scale legend { padding: 0; font-weight: 600; font-size: var(--t-small); }
-.sv-opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-.sv-opts label { position: relative; }
-.sv-opts input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.sv-opts span { display: grid; place-items: center; min-height: 48px; border-radius: var(--r-ctl); box-shadow: inset 0 0 0 1px var(--control-line); font-weight: 650; transition: transform var(--dur-press) var(--ease-out); }
-.sv-opts input:checked + span { background: var(--text); color: var(--bg); box-shadow: none; }
-.sv-opts input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
-.sv-opts label:active span { transform: scale(0.96); }
-.sv-cap { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--t-label); color: var(--text-muted); }
-.sv-sum { width: 100%; border-collapse: collapse; font-size: var(--t-small); margin-top: 8px; }
-.sv-sum th, .sv-sum td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
-.sv-sum th { font-weight: 650; }
-.sv-sum th[scope="row"] { overflow-wrap: anywhere; }
-@media (max-width: 400px) { .sv-sum th, .sv-sum td { padding: 8px 3px; font-size: var(--t-label); } }
 .sv-wrap { overflow-x: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pr-step[data-enter], .cd-mod[data-enter], .iv-screen[data-enter], .cd-sheet[open]:not([data-still]) { animation: pr-fade 160ms linear; }
+  .cd-mod[data-enter], .iv-screen[data-enter], .cd-sheet[open]:not([data-still]) { animation: pr-fade 160ms linear; }
   .cd-prob [data-lc]:active { transform: none; }
-  .sv-bar i { transition: none; }
 }
 
-/* Same page width as the reading pages: narrow side gutters on wide screens, a wider step card, and running
-   prose that keeps its measure inside it. */
+/* Same page width as the reading pages: narrow side gutters on wide screens, with running prose that keeps
+   its measure inside it. */
 body[data-page] { --maxw: 96rem; }
-.pr-step, .pr-stepbar { max-width: 64rem; }
 
 .iv-screen .btn:disabled { opacity: 0.45; cursor: not-allowed; }
