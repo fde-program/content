@@ -117,7 +117,7 @@ window.FDE_LEAD_PAGE = true;
   // The file this login should read for a lesson link, or "" when it already points there.
   function rightFile(href, rule) {
     // batch-context.js writes links out in full before this runs, so this folder's own address counts as this folder
-    var here = location.origin ? location.origin + String(location.pathname || "").replace(/[^\/]*$/, "") : "", h = String(href || "");
+    var here = location.origin ? location.origin + String(location.pathname || "").replace(/[^/]*$/, "") : "", h = String(href || "");
     var own = here && h.indexOf(here) === 0 ? here : "";
     var m = /^(?:\.\/)?(w(\d{2})d[1-5])(v\d)?\.html([?#].*)?$/.exec(h.slice(own.length));   // this folder's lesson pages only
     if (!m) return "";
