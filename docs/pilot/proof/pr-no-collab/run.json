@@ -1,0 +1,261 @@
+{
+ "checks": 51,
+ "failed": 0,
+ "rows": [
+  {
+   "name": "390 light: the page offers AI interview and System design, nothing else",
+   "ok": true,
+   "note": "AI interview,System design"
+  },
+  {
+   "name": "1440 light: the page offers AI interview and System design, nothing else",
+   "ok": true,
+   "note": "AI interview,System design"
+  },
+  {
+   "name": "1440 dark: the page offers AI interview and System design, nothing else",
+   "ok": true,
+   "note": "AI interview,System design"
+  },
+  {
+   "name": "390 light: no chat words anywhere on the page or in its data",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: no chat words anywhere on the page or in its data",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the two cards fill the row",
+   "ok": true,
+   "note": "[[16,374,127],[16,374,382]] of 374"
+  },
+  {
+   "name": "1440 light: the two cards fill the row",
+   "ok": true,
+   "note": "[[43,714,149],[726,1397,149]] of 1397"
+  },
+  {
+   "name": "1440 dark: no chat words anywhere on the page or in its data",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the two cards fill the row",
+   "ok": true,
+   "note": "[[43,714,149],[726,1397,149]] of 1397"
+  },
+  {
+   "name": "1440 dark: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the playbook opens",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the playbook opens",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the playbook opens",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: Back returns",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Back returns",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Back returns",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the interview starts",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the interview starts",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the interview starts",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the interview finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the interview finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: ten answers judged, one finish, no chat call",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: what the browser had saved is untouched",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: interview, no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: ten answers judged, one finish, no chat call",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: what the browser had saved is untouched",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: interview, no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the interview finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: ten answers judged, one finish, no chat call",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: what the browser had saved is untouched",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: interview, no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design sent /design/start",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design sent /design/clarify",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design sent /design/submit",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design sent /design/followup",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design, no chat call and no page errors",
+   "ok": true,
+   "note": "console: Permissions policy violation: unload is not allowed in this document."
+  },
+  {
+   "name": "1440 light: System design finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design sent /design/start",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design sent /design/clarify",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design sent /design/submit",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design sent /design/followup",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design, no chat call and no page errors",
+   "ok": true,
+   "note": "console: Permissions policy violation: unload is not allowed in this document."
+  },
+  {
+   "name": "390 light: System design finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design sent /design/start",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design sent /design/clarify",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design sent /design/submit",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design sent /design/followup",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design, no chat call and no page errors",
+   "ok": true,
+   "note": "console: Permissions policy violation: unload is not allowed in this document."
+  }
+ ]
+}

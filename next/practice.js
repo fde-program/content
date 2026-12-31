@@ -110,22 +110,37 @@
     var root = $("#iv");
     if (!root) return;
     var C = PR.copy || {}, say = announcer("iv-live"), W = window.WEEKS || [];
-    var flowEl = $("#iv-flow");
+    var flowEl = $("#iv-flow"), headEl = $(".page-head"), weekEl = $("#iv-week");
     var FLOWS = {
       interview: { steps: ["Customize", "Questions", "Scoring", "Results"], at: { lobby: 0, question: 1, scoring: 2, results: 3 } },
-      design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dscoring: 3, dresults: 4 } },
-      collab: { steps: ["Pick material", "Chat", "Feedback"], at: { collab: 0, cchat: 1, cresults: 2 } }
+      design: { steps: ["Pick", "Scope and design", "Explain", "Follow-ups", "Results"], mins: [0, 20, 10, 10], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dscoring: 3, dresults: 4 } }
     };
-    var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, graded: null, done: null, t0: 0, runWeeks: [], runCum: false, fold: false, rep: null };
+    var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, graded: null, done: null, t0: 0, runWeeks: [], runCum: false, rep: null };
     var sd = { track: null, pick: null, clar: [] };
-    var cb = { week: 1, days: [], id: null, who: "", left: 0, canFinish: false, closed: false, busy: false, log: [], res: null };
+    // nowWeek: the program's week, 0 until the service says it. scores: null until they have been read.
+    var PASS = 75, BRIEFS = 8, nowWeek = 0, scores = null, sdAsk = 0;
     var timers = [];
     function clearTimers() { timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = []; }
     function screen(name) { return $('[data-screen="' + name + '"]', root); }
     var curRec = null;
+    /* The title says where you are: the practice's name once one is open, else this page and the program's week. */
+    function paintHead(name) {
+      var flow = null;
+      Object.keys(FLOWS).forEach(function (k) { if (name in FLOWS[k].at) flow = k; });
+      flowEl.hidden = !flow;
+      weekEl.hidden = !(name === "arena" && nowWeek);
+      weekEl.textContent = weekEl.hidden ? "" : (W[nowWeek - 1] || {}).title || "";
+      $("h1", headEl).textContent = flow === "interview" ? "AI interview"
+        : flow ? (name !== "track" && name !== "scen" && sd.sc && sd.sc.title) || "System design"
+        : "Simulated practice" + (weekEl.hidden ? "" : ", Week " + nowWeek);
+      if (!flow) return;
+      var at = FLOWS[flow].at[name];
+      flowEl.innerHTML = FLOWS[flow].steps.map(function (s, i) { return "<li" + (i === at ? ' aria-current="step"' : i < at ? " data-done" : "") + "><span>" + s + ((FLOWS[flow].mins || [])[i] ? " <small>" + FLOWS[flow].mins[i] + " min</small>" : "") + (i < at ? '<span class="vh">, done</span>' : "") + "</span></li>"; }).join("");
+    }
     function show(name) {
       if (sdFlush) { try { sdFlush(); } catch (e) { /* best effort */ } }
-      sdFlush = null; clearInterval(sdTick); sdTick = 0; sdGuard(false); sessRun(false);
+      sdAsk++; // a brief still on its way must not open over the screen being shown
+      sdFlush = null; clearInterval(sdTick); clearInterval(sessT); sdTick = 0; sdGuard(false); sessRun(false);
       clearTimers();
       unmountEx();
       if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; }
@@ -137,23 +152,22 @@
       // a drawn screen is drawn again each time it opens, so empty the one being left: no second #iv-ans behind it
       $$(".iv-screen", root).forEach(function (s) { if (s !== el && !s.hidden && RENDER[s.getAttribute("data-screen")]) s.innerHTML = ""; s.hidden = s !== el; });
       if (!reduced()) enter(el, "fwd");
-      var flow = null;
-      Object.keys(FLOWS).forEach(function (k) { if (name in FLOWS[k].at) flow = FLOWS[k]; });
-      flowEl.hidden = !flow;
-      if (flow) {
-        var at = flow.at[name];
-        flowEl.innerHTML = flow.steps.map(function (s, i) { return "<li" + (i === at ? ' aria-current="step"' : i < at ? " data-done" : "") + ">" + s + (i < at ? '<span class="vh">, done</span>' : "") + "</li>"; }).join("");
-      }
-      scrollToTop(flow ? flowEl : root);
+      paintHead(name);
+      scrollToTop(headEl);
       var h = $("h2", el); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
-      if (name === "arena" || name === "scen") sdPeek();
+      if (name === "arena" || name === "track" || name === "scen") sdPeek();
+      if (name === "arena" || name === "track") readScores();
     }
     root.addEventListener("click", function (e) {
       var c = e.target.closest("[data-sd-continue]"); if (c) { sdContinue(c); return; }
-      var b = e.target.closest("[data-mode],[data-track],[data-show]"); if (!b) return;
-      if (b.hasAttribute("data-mode")) { var m = b.getAttribute("data-mode"); show(m === "interview" ? "lobby" : m === "design" ? "track" : "collab"); }
-      else if (b.hasAttribute("data-track")) { sd = { track: b.getAttribute("data-track"), pick: null, clar: [] }; show("scen"); }
-      else show(b.getAttribute("data-show"));
+      var b = e.target.closest("[data-mode],[data-pick-weeks],[data-reread],[data-try],[data-track],[data-show]"); if (!b) return;
+      var mode = b.getAttribute("data-mode") || b.getAttribute("data-try"), wk = +b.getAttribute("data-of") || 0;
+      if (mode === "interview") { iv.weeks = [wk || thisWeek()]; show("lobby"); }
+      else if (mode) { sd = { week: wk || nowWeek || thisWeek(), clar: [] }; show("track"); }
+      else if (b.hasAttribute("data-reread")) { $("#iv-arena-h", root).focus({ preventScroll: true }); readScores(); }
+      else if (b.hasAttribute("data-pick-weeks")) { iv.weeks = [thisWeek()]; show("lobby"); $("#ivp-weeks [aria-pressed]", root).focus(); }
+      else if (b.hasAttribute("data-track")) { sd = { track: b.getAttribute("data-track"), clar: [] }; show("scen"); }
+      else { if (b.getAttribute("data-show") === "track") sd = screen("playbook").hidden ? { week: 0, clar: [] } : { week: sd.week, pick: sd.pick, clar: [] }; show(b.getAttribute("data-show")); }
     });
     /* the drawing canvas: React, ReactDOM and Excalidraw are served from this site (assets/vendor/, each with a SOURCE.md)
        and load only when a design session opens */
@@ -214,7 +228,7 @@
        program every 15 seconds and at each step, so backing out, closing the tab or a crash pauses the attempt
        instead of losing it. The design clock counts only while the page is open. A resumed attempt is the
        same attempt: nothing here starts or counts one. */
-    var SDKEY = "sd-open", sdFlush = null, sdTick = 0, sdOpen = null, PHASE_T = { design: "scope and design", explain: "explain your design", adapt: "the follow-ups" };
+    var SDKEY = "sd-open", sdFlush = null, sdTick = 0, sessT = 0, sdOpen = null, PHASE_T = { design: "scope and design", explain: "explain your design", adapt: "the follow-ups" };
     /* The whole attempt aims at 45 minutes, an hour at most (Charles, Dec 18). The clock runs while the
        page is open on a step and stops on the waits and while away; only design time over 20 costs points. */
     var SESS_T = 45 * 60000, SESS_MAX = 60 * 60000, sdSess = { acc: 0, on: 0 };
@@ -229,7 +243,8 @@
     function sessTick(el) {
       var n = $("#sd-sess", el); if (!n) return;
       function paint() { var ms = sessMs(); n.textContent = sessText(); n.setAttribute("data-over", ms >= SESS_MAX ? "2" : ms >= SESS_T ? "1" : "0"); }
-      paint(); timers.push(setInterval(paint, 1000));
+      // Its own timer: opening the answer box clears the step's timers, and this clock runs on.
+      paint(); clearInterval(sessT); sessT = setInterval(paint, 1000);
     }
     function sdActive() { return sd.start ? Math.max(0, (sd.end || Date.now()) - sd.start) : 0; }
     function sdKeep(extra) {
@@ -261,15 +276,16 @@
         var t = a.finished ? a.scenarioTitle : a.attempt.scenarioTitle, used = a.finished ? 0 : Math.round((a.attempt.activeMs || 0) / 60000);
         slot.innerHTML = '<div class="sd-paused">' + (a.finished
           ? "<div><h3>Your system design results are ready</h3><p>" + esc(t || "Your last attempt") + " was scored after you left. Open it to see the critics\u2019 feedback.</p></div>" +
-            '<button type="button" class="btn btn-primary" data-sd-continue>See your results</button>'
+            '<button type="button" class="btn ivp-solid" data-sd-continue>See your results</button>'
           : a.attempt.grading
           ? "<div><h3>Your system design review is still running</h3><p>" + esc(t || "Your attempt") + ": " + (a.attempt.grading === "followup" ? "your follow-up answers are being scored" : "the two critics are reviewing your design") + ". Nothing is lost; open it to watch it finish.</p></div>" +
-            '<button type="button" class="btn btn-primary" data-sd-continue>See where it is</button>'
+            '<button type="button" class="btn ivp-solid" data-sd-continue>See where it is</button>'
           : "<div><h3>Your system design attempt is paused</h3><p>" + esc(t || "Your attempt") + ", at " + PHASE_T[a.attempt.phase] + ". Saved " + ago(a.attempt.savedAt) +
             (a.attempt.phase === "design" ? ", with " + used + " of 20 design minutes used" : "") + (a.attempt.sessionMs ? ", " + Math.round(a.attempt.sessionMs / 60000) + " of 45 minutes in all" : "") + ". The clock stopped when you left.</p></div>" +
-            '<button type="button" class="btn btn-primary" data-sd-continue>Continue where you left off</button>') + "</div>";
+            '<button type="button" class="btn ivp-solid" data-sd-continue>Continue where you left off</button>') + "</div>";
         slot.hidden = false;
       });
+      paintStart();
     }
     function sdPeek() {
       var L = live(), code = L ? L.code() : "";
@@ -322,12 +338,12 @@
        is lost if the page reloads. post() is asked again every few seconds while the program says a
        review for this attempt is still running (a reload, a second tab). */
     function sdWait(el, o) {
-      el.innerHTML = '<div class="iv-panel ivp-wait sd-wait"><h2 id="' + o.hid + '">' + esc(o.title) + '</h2><p class="iv-lede">' + esc(o.lede) + "</p>" +
+      el.innerHTML = '<div class="sd-two"><section class="sd-box sd-side"><h2 id="' + o.hid + '">' + esc(o.title) + "</h2>" +
         '<ol class="ivp-steps">' + o.steps.map(function (t, i) { return '<li data-st="' + (i < o.done ? "done" : i < o.done + o.running ? "now" : "next") + '"><span class="ivp-dot" aria-hidden="true"></span><span>' + esc(t) + "</span></li>"; }).join("") + "</ol>" +
-        '<p class="sd-wait-run"><span>Running for <b class="num" id="sd-wait-t">0:00</b></span></p>' +
+        "<h3>" + esc(o.next) + '</h3><div class="sd-sk" aria-hidden="true"><i></i><i></i><i></i></div>' +
         '<p class="pr-hint" id="sd-wait-msg" role="status">' + esc(o.msg) + "</p>" +
-        '<p class="sd-wait-safe">' + icon("worked") + "<span>No need to refresh. If the page reloads or closes, your work is kept and you’ll come back to this same step.</span></p>" +
-        '<p class="iv-row" id="sd-wait-retry" hidden><button type="button" class="btn btn-primary">Try again</button></p></div>';
+        '<p class="iv-row" id="sd-wait-retry" hidden><button type="button" class="btn ivp-solid">Try again</button></p>' +
+        '<p class="pr-hint sd-end">Running for <b class="num" id="sd-wait-t">0:00</b>. You can leave; it will be here when you\u2019re back.</p></section>' + sdDrawn() + "</div>";
       var steps = $(".ivp-steps", el).children, msg = $("#sd-wait-msg", el), retry = $("#sd-wait-retry", el), tEl = $("#sd-wait-t", el);
       var t0 = Date.now(), tries = 0, gone = false, box = el.firstChild;
       function clock() {
@@ -360,7 +376,16 @@
       $("button", retry).onclick = go; go();
       return { tries: function () { return tries; } };
     }
-    function thumb() { return sd.png && /^data:image\/png;base64,/.test(sd.png) ? '<div class="iv-panel"><h3>Your design</h3><img class="sd-thumb" src="' + sd.png + '" alt="Your diagram, as you left it"></div>' : ""; }
+    function sdImg() { return sd.png && /^data:image\/png;base64,/.test(sd.png) ? '<img class="sd-img" src="' + sd.png + '" alt="Your drawing, as you left it">' : ""; }
+    /* The drawing stays beside every step after Scope and design. */
+    function sdDrawn(act) {
+      return '<section class="sd-box sd-draw" aria-label="Your drawing"><div class="sd-draw-h"><h3>Your drawing</h3>' + (act || "") + "</div>" + (sdImg() || '<p class="pr-hint">Nothing was drawn.</p>') + "</section>";
+    }
+    /* The bar under Explain and each follow-up: the recording time left, and the button that sends the words (answerBox). */
+    function sdBar(mins, label) {
+      return '<div class="sd-foot"><p class="sd-clk num" id="iv-clock" role="timer" aria-live="off">' + mins + ':00</p><p class="sd-say"><span id="sd-rec-h">to record. </span><span class="sd-sess" id="sd-sess" aria-live="off"></span></p>' +
+        '<button type="button" class="btn btn-quiet" data-submit disabled>' + label + "</button></div>";
+    }
     function srcLine(s) {
       var u = null; try { u = s.sourceUrl ? new URL(s.sourceUrl) : null; } catch (e) { u = null; }
       var ok = u && u.protocol === "https:" && !u.username && !u.password;
@@ -392,6 +417,7 @@
     function answerBox(host, capMs, submitLabel, onSubmit, ivp, keep) {
       var rec = null, t0 = 0, t1 = 0, spoken = false, tried = false, last = null, canSpeak = !!(STT && STT.supported());
       var lim = (keep && keep.max) || { w: 300, c: MAXC }; // a 10-minute walkthrough needs more room than a 2-minute answer
+      function sends(on) { var b = $("[data-submit]", keep.bar); b.disabled = !on; b.classList.toggle("ivp-solid", on); b.classList.toggle("btn-quiet", !on); }
       /* One frame for every step of an answer, so the words and the buttons stay in one place. */
       function half(st, label, body, count, hint, acts) {
         host.setAttribute("data-st", st);
@@ -406,8 +432,9 @@
             (canSpeak ? '<button type="button" class="btn btn-primary" data-rec>' + icon("mic") + "Record answer</button>" : "") + '<button type="button" class="btn btn-' + (canSpeak ? "quiet" : "primary") + '" data-type>' + (canSpeak ? "Type instead" : "Type your answer") + "</button>");
           return;
         }
-        host.innerHTML = '<div class="iv-rec">' + (canSpeak ? '<button type="button" class="btn btn-primary" data-rec>Record</button>' : "") + '<button type="button" class="btn btn-' + (canSpeak ? "quiet" : "primary") + '" data-type>Type instead</button></div>' +
-          '<p class="pr-hint">' + (canSpeak ? "Record turns your speech into text in this browser, for up to " + Math.round(capMs / 60000) + " minutes. You review the text before you submit." : "Speaking your answer needs Chrome or Edge. Type it here instead.") + "</p>";
+        host.innerHTML = (canSpeak ? '<button type="button" class="btn ivp-solid" data-rec>' + icon("mic") + "Record</button>" : "") + '<button type="button" class="btn ' + (canSpeak ? "btn-quiet" : "ivp-solid") + '" data-type>' + (canSpeak ? "Type instead" : "Type your answer") + "</button>" +
+          '<p class="pr-hint">' + (canSpeak ? "Up to " + Math.round(capMs / 60000) + " minutes out loud. You check the words before they go in." : "Speaking your answer needs Chrome or Edge. Type it here instead.") + "</p>";
+        if (!canSpeak) { $("#iv-clock", keep.bar).hidden = true; $("#sd-rec-h", keep.bar).hidden = true; }
       }
       function recording() {
         var box = $("#iv-ans", host), mine;
@@ -415,7 +442,10 @@
         spoken = tried = true; t0 = Date.now(); t1 = 0;
         STT.tts.cancel(); // or the microphone hears the question
         if (ivp) half("rec", "Listening", '<p class="ivq-words"></p>', "0 words", "Say it the way you\u2019d tell a client\u2019s engineer.", '<button type="button" class="btn ivq-stop" data-stop>Stop and check</button>');
-        else host.innerHTML = '<div class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span><span>Recording…</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>';
+        else {
+          host.innerHTML = '<p class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span>Recording…<span class="pr-hint num" id="iv-wc" aria-live="off">0 words</span></p><button type="button" class="btn ivp-solid" data-stop>Stop and check</button>';
+          sends(false);
+        }
         var heard = 0;
         // the browser can still send words or an error after Stop; only the recording that is running counts
         mine = rec = STT.createRecorder({
@@ -425,7 +455,7 @@
         curRec = rec; rec.start();
         say("Recording. " + Math.round(capMs / 60000) + " minutes.");
         var t = setInterval(function () {
-          var left = capMs - (Date.now() - t0), c = $(ivp ? "#iv-clock b" : "#iv-clock", host);
+          var left = capMs - (Date.now() - t0), c = ivp ? $("#iv-clock b", host) : $("#iv-clock", keep.bar);
           if (ivp && Date.now() - heard > 700) $(".ivq-bars", host).removeAttribute("data-on");
           if (c) c.textContent = clockText(left);
           if (left <= 0) { stop(); say("Time is up."); }
@@ -453,8 +483,12 @@
         if (ivp) half("edit", spoken ? "Check your words" : "Type your answer", '<label for="iv-ans" class="vh">Your answer</label><textarea id="iv-ans" class="ivq-words" maxlength="' + lim.c + '" aria-describedby="iv-ans-h"></textarea>', "",
           note || (spoken ? "Fix anything it heard wrong, then submit." : "Submit it when it reads right."),
           '<button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>' + (tried ? "Record again" : "Record instead") + "</button>" : ""));
-        else host.innerHTML = '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(note || (spoken ? C.editHint || "" : "Type what you would say")) + '</span></label><textarea id="iv-ans" rows="7" maxlength="' + lim.c + '"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
-          '<p class="iv-row"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>Record again</button>' : "") + "</p>";
+        else {
+          host.innerHTML = '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(note || (spoken ? C.editHint || "" : "Type what you would say")) + '</span></label><textarea id="iv-ans" rows="9" maxlength="' + lim.c + '"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
+            (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>' + (tried ? "Record again" : "Record instead") + "</button>" : "");
+          $("#iv-clock", keep.bar).textContent = clockText(capMs);
+          sends(true);
+        }
         var ta = $("#iv-ans", host);
         ta.value = String(text || "").slice(0, lim.c);
         function count() { var n = words(ta.value); $("#iv-wc", host).textContent = n + " words" + (lim.w === 300 && n > 245 ? ". " + (C.long || "") : n > lim.w * 0.9 ? ", nearly at the limit" : ""); }
@@ -467,7 +501,9 @@
         if (e.key !== "Enter") return;
         if (!e.repeat) held = !!e.target.closest("button"); else if (held) e.preventDefault();
       });
-      host.onclick = function (e) {
+      host.onclick = press;
+      if (!ivp) keep.bar.onclick = press;
+      function press(e) {
         var b = e.target.closest("button"); if (!b || b.disabled) return;
         if (b.hasAttribute("data-rec")) recording();
         else if (b.hasAttribute("data-stop")) stop();
@@ -478,7 +514,7 @@
           b.disabled = true;
           onSubmit(text, delivery(text, t0, t1, spoken));
         }
-      };
+      }
       ready();
     }
 
@@ -511,43 +547,32 @@
       }
       return { head: "Working out your overall score", line: !lost ? "Grading is finished." : graded ? lost + " The rest are in." : lost, steps: [first, "now", "next"] };
     }
-    /* chat text: ``` fences become code blocks with a Copy button, `ticks` become inline code, the rest is escaped prose */
-    function rich(t) {
-      var s = String(t == null ? "" : t), out = "", last = 0, m, re = /```([\w+-]*)[ \t]*\r?\n?([\s\S]*?)```/g;
-      function prose(p) {
-        p = p.replace(/^\n+|\n+$/g, ""); if (!p) return "";
-        return "<p>" + p.split(/(`[^`\n]+`)/).map(function (x) { return /^`[^`\n]+`$/.test(x) ? "<code>" + esc0(x.slice(1, -1)) + "</code>" : esc(x); }).join("").replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>") + "</p>";
-      }
-      while ((m = re.exec(s))) {
-        out += prose(s.slice(last, m.index)) + '<div class="cb-code"><div class="cb-code-h"><span>' + esc0((m[1] || "code").toLowerCase()) + '</span><button type="button" class="cb-copy" data-copy>Copy</button></div><pre><code>' + esc0((m[2] || "").replace(/\s+$/, "")) + "</code></pre></div>";
-        last = re.lastIndex;
-      }
-      return out + prose(s.slice(last));
-    }
     var tts = ls("iv-tts", true), talk = 0;
     function speak(t) { if (STT && STT.tts) STT.tts.speak(t, tts); }
     function hush() { clearInterval(talk); if (STT && STT.tts) STT.tts.cancel(); }
 
     /* ---------- the scored interview: lobby helpers, report data and the PDF ---------- */
     var OPEN = (window.FDE_OPEN_WEEKS || [1]).filter(function (n) { return n >= 1 && n <= W.length; });
-    // Starts on the newest open week this learner has begun, so "this week's interview" asks about this week.
-    if (!iv.weeks.length && OPEN.length) {
+    // The week an interview asks about: the program's week, or the newest open one before it. Until the service
+    // names the week, the newest open week this learner has begun.
+    function thisWeek() {
+      var upTo = OPEN.filter(function (n) { return n <= nowWeek; });
+      if (upTo.length) return Math.max.apply(null, upTo);
       var begun = !F.dayState ? [] : OPEN.filter(function (n) { return ((W[n - 1] || {}).days || []).some(function (_, i) { return F.dayState(slug(n, i)) !== "not-started"; }); });
-      iv.weeks = [begun.length ? Math.max.apply(null, begun) : OPEN[0]];
+      return begun.length ? Math.max.apply(null, begun) : OPEN[0] || 1;
     }
+    iv.weeks = [thisWeek()];
     var FINE = !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
     var BANDS = ["", "Significant gaps", "Developing", "Benchmark", "Strong", "Client-ready"];
     function bandOfStep(i) { return i <= 2 ? 1 : i <= 5 ? 2 : i === 6 ? 3 : i <= 8 ? 4 : 5; }
     function band(sc) { return sc == null ? 0 : bandOfStep(Math.floor(Math.max(0, Math.min(100, sc | 0)) / 10)); }
     var ICON = {
       worked: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-      improve: '<path d="M7 17L17 7M9 7h8v8"/>',
-      delivery: '<path d="M4 12h2M8 8v8M12 5v14M16 9v6M20 11v2"/>',
-      answer: '<path d="M5 5h14v10H9l-4 4z"/>',
-      strong: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>',
       mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'
     };
     function bars(n) { return '<div class="ivq-bars" aria-hidden="true">' + new Array(n + 1).join("<i></i>") + "</div>"; }
+    // a button that was off while it worked has lost the focus; give it back unless the learner moved on
+    function refocus(b) { if (document.activeElement === document.body) b.focus(); }
     function icon(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[k] + "</svg>"; }
     function weekChip(w) {
       var n = w.w, open = OPEN.indexOf(n) >= 0;
@@ -563,7 +588,150 @@
     function leftText(n) { return n == null ? "" : n ? n + " interview" + (n > 1 ? "s" : "") + " left today." : "No interviews left today. Back tomorrow."; }
     function paintLeft() {
       var a = $("#ivp-arena-left");
-      if (a) a.textContent = iv.practice ? "No daily limit" : iv.left == null ? "Up to 4 a day" : iv.left ? iv.left + " left today" : "None left today";
+      if (a) a.textContent = iv.practice ? "No daily limit" : iv.left == null ? "Up to 4" : iv.left ? iv.left + " left today" : "None left today";
+      paintStart();
+    }
+
+    /* ---------- the start page: this week's bests, past weeks, and the one solid button ---------- */
+    function best(kind, w) { return ((scores || []).filter(function (r) { return r.week === w; })[0] || {})[kind]; }
+    // The solid button is the practice still to pass this week. An attempt left open comes first, on its own card.
+    function paintStart() {
+      var todo = function (kind) { return !(best(kind, nowWeek) >= PASS); };
+      var next = sdOpen ? "" : todo("interview") && (iv.practice || iv.left !== 0) ? "interview" : nowWeek <= BRIEFS && todo("design") ? "design" : "";
+      $$("[data-mode]", screen("arena")).forEach(function (b) {
+        var on = b.getAttribute("data-mode") === next;
+        b.classList.toggle("ivp-solid", on); b.classList.toggle("btn-outline", !on);
+      });
+      var go = $("#sd-start", root);
+      if (go) { go.classList.toggle("ivp-solid", !sdOpen); go.classList.toggle("btn-outline", !!sdOpen); }
+      // Say which week a button runs when it isn't the week in the title.
+      var asks = thisWeek(), behind = nowWeek && asks !== nowWeek, brief = nowWeek <= BRIEFS, d = $('[data-mode="design"]', root);
+      $('[data-mode="interview"]', root).textContent = behind ? "Start a Week " + asks + " interview" : "Start the interview";
+      $("#ivp-i-what", root).textContent = "Questions on " + (behind ? "Week " + asks + "\u2019s" : "this week\u2019s") + " lessons, or any weeks you pick";
+      d.textContent = brief ? "Start this week\u2019s design" : "Choose a design";
+      $("#ivp-d-what", root).textContent = (brief ? "Out Tuesday, defended Friday" : "No set brief this week, so pick any") + ", about 20 minutes to design";
+    }
+    function tryCell(kind, w, open) {
+      var n = best(kind, w), name = kind === "interview" ? "AI interview" : "System design";
+      return "<td>" + (scores ? n == null ? "<span>No score yet</span>" : '<b class="num">' + n + "</b>" : "") +
+        (open ? '<button type="button" class="linkish" data-try="' + kind + '" data-of="' + w + '">' + (n == null ? "Try it" : "Try again") + '<span class="vh">, Week ' + w + " " + name + "</span></button>" : "") + "</td>";
+    }
+    function paintScores(state) {
+      $$("[data-best]", root).forEach(function (d) {
+        var n = best(d.getAttribute("data-best"), nowWeek);
+        d.innerHTML = state === "out" ? "Sign in to see it" : state === "wait" ? "Checking\u2026" : state === "off" && !scores ? "Didn\u2019t load"
+          : n == null ? "Not yet" : '<span class="num">' + n + "</span>" + (n < PASS ? "<small>, needs " + PASS + "</small>" : "");
+      });
+      var past = $("#ivp-past", root), rows = "";
+      for (var w = Math.min(nowWeek - 1, W.length); w > 0; w--) {
+        rows += '<tr><th scope="row">Week ' + w + "<small>" + esc((W[w - 1] || {}).title || "") + "</small></th>" + tryCell("interview", w, OPEN.indexOf(w) >= 0) + tryCell("design", w, w <= BRIEFS) + "</tr>";
+      }
+      past.hidden = !rows;
+      past.innerHTML = rows && '<h3 id="ivp-past-h">Past weeks</h3><p class="pr-hint">Your best from each week. A new try counts toward this week.</p>' +
+        '<table class="ivp-past" aria-labelledby="ivp-past-h"><thead><tr><th scope="col">Week</th><th scope="col">AI interview<span>, best</span></th><th scope="col">System design<span>, best</span></th></tr></thead><tbody>' + rows + "</tbody></table>";
+      $("#ivp-msg", root).innerHTML = state === "off" ? (scores ? "These scores may be out of date." : "Your scores didn\u2019t load.") + ' <button type="button" class="linkish" data-reread>Try again</button>' : "";
+      paintStart();
+      if (!screen("arena").hidden) paintHead("arena");
+      paintWeeks();
+    }
+    // The week is known, or can't be read: Pick can stop waiting for it.
+    function weekDone() { weekRead = true; if (!screen("track").hidden && !sd.week && !sd.pick) sdPick(); }
+    /* Read only, from the same record Your progress shows. What this tab read before paints first. */
+    var reads = 0, weekRead = false;
+    function readScores() {
+      var P = window.FDE_PROGRESS_DATA, L = live(), mine = ++reads;
+      if (!L || !L.code() || !P) { paintScores(L && L.code() ? "off" : "out"); weekDone(); return; }
+      function take(d) {
+        if (mine !== reads || !d) return;
+        if (d.live) nowWeek = d.week;
+        var got = d.sections.scores.source === "real" && d.sections.scores.weeks;
+        if (got) scores = got; // a read that failed never takes away scores already on the page
+        paintScores(got && d.live ? "" : "off");
+      }
+      if (!scores) paintScores("wait");
+      P.load(true).then(take, function () {}).then(function () { return P.load(); }).then(take, function () { if (mine === reads && !scores) paintScores("off"); })
+        .then(function () { if (mine === reads) weekDone(); });
+    }
+    function trackOf(id) { return /^ag-/.test(id) ? "agentic" : "fullstack"; }
+
+    /* ---------- system design, Pick: this week's design, the other weeks', and every design by kind ---------- */
+    var weekNames = {};
+    function nowOr() { return nowWeek || thisWeek(); }
+    // Scores and names arrive on their own, so the list is drawn again as each lands and keeps the focus where it was.
+    function paintWeeks() {
+      var list = $("#sd-weeks", root), rows = "", cur = nowOr(), at = list && list.contains(document.activeElement) ? document.activeElement.getAttribute("data-sd-week") : null;
+      if (!list) return;
+      for (var w = 1; w <= BRIEFS; w++) {
+        var n = best("design", w), body = "<span>Week " + w + "</span><span>" + esc(weekNames[w] || "") + "</span>";
+        rows += "<li>" + (w > cur ? "<div>" + body + "<small>Opens later</small></div>"
+          : '<button type="button" data-sd-week="' + w + '" aria-pressed="' + (sd.week === w) + '">' + body + (n != null ? sdNum(n) : "<small>" + (scores ? "No score yet" : "") + "</small>") + "</button>") + "</li>";
+      }
+      list.innerHTML = rows;
+      // The week that had the focus can turn out not to be open yet; the current one takes it then.
+      var to = at && ($('[data-sd-week="' + at + '"]', list) || $('[data-sd-week="' + Math.min(cur, BRIEFS) + '"]', list));
+      if (to) to.focus();
+    }
+    function sdNum(n) { return '<b class="num sd-n" data-' + (n >= PASS ? "ok" : "low") + ">" + n + "</b>"; }
+    function readWeekNames() {
+      var L = live();
+      if (!L || !L.code()) return;
+      for (var w = 1; w <= BRIEFS; w++) (function (w) {
+        if (weekNames[w]) return;
+        L.post("/design/assignment", { w: String(w) }).then(function (r) { var x = r.data || {}; if (r.ok && x.ok && x.scenario && x.scenario.title) { weekNames[w] = x.scenario.title; paintWeeks(); } }, function () { /* the row keeps its number */ });
+      })(w);
+    }
+    /* The card on the left. sd.pick is a design, or sd.week the week whose design to look up; with neither it waits for the
+       program's week. Of two asked for, only the last is drawn. */
+    function sdPick() {
+      var L = live(), box = $("#sd-now", root), mine = ++sdAsk, tries = null;
+      function put(h) { box.innerHTML = h; }
+      function plain(t, again) { put('<p role="status">' + esc(t) + "</p>" + (again ? '<button type="button" class="btn btn-outline" data-sd-again>Try again</button>' : "")); }
+      if (!L) { plain("The simulator isn\u2019t available right now. Try again later."); return; }
+      if (!L.code()) { plain("Sign in to run a scored design session."); return; }
+      if (!sd.pick && !sd.week) {
+        if (!nowWeek && !weekRead) { plain("Loading this week\u2019s design\u2026"); return; }
+        sd.week = nowOr();
+      }
+      paintWeeks();
+      if (!sd.pick && sd.week > BRIEFS) { plain("Week " + sd.week + " has no set design. Pick an earlier week, or any design below."); return; }
+      plain("Loading the design\u2026");
+      function check(r) { if (mine !== sdAsk) throw null; var x = r.data || {}; if (!r.ok || !x.ok) throw x.error || "off"; return x; }
+      (sd.pick ? Promise.resolve() : L.post("/design/assignment", { w: String(sd.week), code: L.code() }).then(check).then(function (x) {
+        if (!x.scenario || !/^[a-z0-9-]{1,80}$/.test(x.scenario.id || "")) throw "off";
+        sd.pick = x.scenario.id;
+        if (typeof x.attemptsToday === "number") tries = Math.max(0, (x.perDayCap || 1) - x.attemptsToday);
+      })).then(function () { sd.track = trackOf(sd.pick); return L.post("/design/scenarios", { passcode: L.code(), track: sd.track }); }).then(check).then(function (x) {
+        var s = (x.scenarios || []).filter(function (c) { return c.id === sd.pick; })[0], w = sd.week, now = w === nowOr(), n = w ? best("design", w) : null;
+        if (!s) { plain("That design isn\u2019t here any more. Pick a week, or any design below."); return; }
+        put((w ? '<p class="sd-k">' + (now ? "Your week" : "Week " + w) + ((W[w - 1] || {}).title ? ", " + esc(W[w - 1].title) : "") + "</p>" : "") +
+          '<h3 class="sd-t">' + esc(s.title || "") + ((x.completed || []).indexOf(s.id) >= 0 ? ' <span class="chip">Done before</span>' : "") + "</h3>" +
+          '<p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
+          '<div class="iv-row"><button type="button" class="btn" id="sd-start" data-sc="' + esc(s.id) + '">' + (now ? "Start this week\u2019s design" : w ? "Start Week " + w + "\u2019s design" : "Start this design") + "</button>" +
+          '<span class="pr-hint" id="sd-msg" role="status">' + (n != null ? "Best " + n + ". " : "") + PASS + " clears it. " + (tries === 0 ? "Today\u2019s try is used, so come back tomorrow." : "Starting uses today\u2019s try.") + "</span></div>" +
+          '<ol class="sd-three"><li><b>1. Ask, then draw</b>The brief is vague on purpose. 20 minutes.</li><li><b>2. Say why</b>Talk or type. Up to 10 minutes.</li><li><b>3. Change it live</b>Two or three follow-ups, then your score.</li></ol>' +
+          '<p class="sd-links"><button type="button" class="btn btn-quiet" data-show="playbook">Read the playbook</button><a href="system-design.html">How it\u2019s scored</a></p>');
+        paintStart();
+      }).catch(function (e) {
+        if (mine !== sdAsk) return;
+        plain(e === "bad_passcode" ? "Your sign-in wasn\u2019t recognized. Log out and sign in again." : (sd.week ? "Week " + sd.week + "\u2019s design" : "The design") + " didn\u2019t load.", e !== "bad_passcode");
+      });
+    }
+    /* Starting uses the day's try, so only this opens a session. */
+    function sdStart(b, msg) {
+      var L = live(); if (b.disabled) return;
+      b.disabled = true; msg.textContent = "Opening the session…";
+      L.post("/design/start", { passcode: L.code(), scenarioId: b.getAttribute("data-sc") }).then(function (r) {
+        var x = r.data || {};
+        if (r.ok && x.ok && x.sessionId) {
+          sdSess = { acc: 0, on: 0 };
+          sd = { track: sd.track, pick: sd.pick, id: x.sessionId, sc: x.scenario || {}, start: Date.now(), deadline: +x.deadlineAt || Date.now() + 1200000, end: 0, clar: [], scene: null, png: null, explain: "", draft: "", delivery: null, sub: null, fu: [], fi: 0, res: null };
+          save(SDKEY, { id: x.sessionId, savedAt: Date.now() }); sdOpen = null;
+          show("design"); return;
+        }
+        b.disabled = false;
+        msg.textContent = x.error === "cap_reached" ? "You've used today's System design attempt. Come back tomorrow; your best this week counts."
+          : x.error === "bad_passcode" ? "Your sign-in wasn't recognized. Log out and sign in again." : "Couldn't open the session. Try again in a moment.";
+      }, function () { b.disabled = false; msg.textContent = "Couldn't reach the program. Try again."; });
     }
 
     /* Week tooltip: the week's title and its five lessons, locked weeks included. On a fine pointer the first
@@ -609,29 +777,8 @@
       }, fast ? 0 : 100);
     }
 
-    /* "Your answer" and "A strong answer" panels under a note card: a press opens one, a second press,
-       a press elsewhere or Escape closes it. One open at a time. */
-    var peeked = null;
-    function popOf(b) { return document.getElementById(b.getAttribute("aria-controls")); }
-    function closePeek(back) {
-      var b = peeked; if (!b) return;
-      var pop = popOf(b); b.setAttribute("aria-expanded", "false");
-      var card = b.closest(".rep-card"); if (card) card.removeAttribute("data-open");
-      if (pop) { pop.removeAttribute("data-on"); pop.hidden = true; }
-      peeked = null;
-      if (back && document.contains(b)) b.focus();
-    }
-    function openPeek(b) {
-      closePeek();
-      var pop = popOf(b); if (!pop) return;
-      peeked = b;
-      b.setAttribute("aria-expanded", "true"); b.closest(".rep-card").setAttribute("data-open", "");
-      pop.hidden = false; void pop.offsetWidth; pop.setAttribute("data-on", "");
-    }
     document.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape") return;
-      if (tip && tip.cur) tipHide(true);
-      closePeek(true);
+      if (e.key === "Escape" && tip && tip.cur) tipHide(true);
     });
     window.addEventListener("scroll", function () { if (tip && tip.cur) tipHide(true); }, { passive: true });
 
@@ -955,6 +1102,7 @@
         meta: ["System design practice", day, mins != null ? mins + " minute" + (mins === 1 ? "" : "s") + " of design, target " + (x.timeTarget || 20) : "",
           typeof x.sessionMin === "number" ? x.sessionMin + " minute" + (x.sessionMin === 1 ? "" : "s") + " in all, target " + (x.sessionTarget || 45) : "", asks.length + " question" + (asks.length === 1 ? "" : "s") + " to the client"].filter(Boolean).join(" \u00b7 "),
         barLine: x.mastered ? "Clears the " + (x.masteryBar || 75) + " mastery bar. Your best this week is what counts." : "The mastery bar is " + (x.masteryBar || 75) + ". Your best this week is what counts.",
+        bar: x.masteryBar || 75,
         summary: String(x.summary || ""), strengths: arr(x.topStrengths), focus: arr(x.focusAreas), next: arr(x.actionableItems),
         critics: { systems: crit(cr.systems), fde: crit(cr.fde) },
         diagram: dr && (arr(dr.worked).length || arr(dr.missing).length || arr(dr.addToVisual).length) ? { score: clamp100(dr.score), worked: arr(dr.worked), missing: arr(dr.missing), add: arr(dr.addToVisual) } : null,
@@ -1150,24 +1298,33 @@
       return doc;
     }
 
+    /* Cumulative draws about evenly from every week up to the latest one picked, after the 40% that is about clients
+       and teams. So the share from the weeks not picked is their part of the other 60%. */
+    function weekMix(weeks, cum) {
+      var last = Math.max.apply(null, weeks.concat(0)), early = [];
+      if (cum) for (var i = 1; i < last; i++) if (weeks.indexOf(i) < 0) early.push(i);
+      return { early: early, share: early.length ? Math.round(60 * early.length / last) : 0 };
+    }
+    function andList(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+
     var RENDER = {
       lobby: function (el) {
         var L = live(), code = L ? L.code() : "", block = "";
-        el.innerHTML = '<h2 id="iv-lobby-h">Customize your interview</h2><p class="pr-hint" id="ivp-sess" role="status"></p>' +
-          '<div class="ivp-split"><div class="iv-panel ivp-col"><fieldset class="iv-fs"><legend><h3>Weeks</h3></legend>' +
+        el.innerHTML = '<h2 id="iv-lobby-h" class="vh">Customize your interview</h2>' +
+          '<div class="ivp-split"><div class="ivp-side"><div class="iv-panel ivp-col"><fieldset class="iv-fs"><legend><h3>Weeks</h3></legend>' +
           '<p class="pr-hint" id="ivp-weeks-h">Pick one, or several to mix their questions in one interview.</p>' +
           '<div class="ivp-weeks" id="ivp-weeks" aria-describedby="ivp-weeks-h">' + W.map(weekChip).join("") + "</div>" +
-          '<div class="ivp-tip" id="ivp-tip" role="tooltip" hidden></div><p class="pr-hint">Later weeks open as your cohort reaches them.</p></fieldset>' +
-          '<h4 id="ivp-topics-h">What the questions cover</h4><ul class="ivp-topics" id="ivp-topics" aria-labelledby="ivp-topics-h" aria-live="polite"></ul></div>' +
-          '<div class="iv-panel ivp-col"><h3>Settings</h3>' +
+          '<div class="ivp-tip" id="ivp-tip" role="tooltip" hidden></div><p class="pr-hint">Later weeks open as your cohort reaches them.</p></fieldset></div>' +
+          '<section class="ivp-cov" aria-labelledby="ivp-topics-h"><h3 id="ivp-topics-h">What the questions cover</h3><p class="pr-hint" id="ivp-mix" aria-live="polite"></p><div class="ivp-cards" id="ivp-topics"></div></section></div>' +
+          '<div class="ivp-side"><div class="iv-panel ivp-col"><h3>Settings</h3>' +
           '<button type="button" class="mode-switch ivp-sw" id="ivp-cum" role="switch" aria-checked="' + iv.cum + '" aria-describedby="ivp-cum-h"><span class="mode-track" aria-hidden="true"><span class="mode-thumb"></span></span>Cumulative</button>' +
           '<p class="pr-hint ivp-sw-h" id="ivp-cum-h">Also draw from earlier weeks\u2019 material.</p>' +
           '<button type="button" class="mode-switch ivp-sw" id="ivp-tts" role="switch" aria-checked="' + !!tts + '"><span class="mode-track" aria-hidden="true"><span class="mode-thumb"></span></span>Read each question aloud</button>' +
           '<div class="pr-field ivp-count"><label for="ivp-count">Questions <b class="num" id="ivp-count-v"></b></label><input type="range" class="iv-slider" id="ivp-count" min="10" max="20" step="1" aria-describedby="ivp-count-h"><p class="pr-hint ivp-ends" id="ivp-count-h" aria-hidden="true"><span>10</span><span>20</span></p></div>' +
-          '<p class="iv-est"><span class="pr-hint">Est. time</span><b class="num" id="ivp-est"></b><span class="pr-hint">About 2 minutes a question.</span></p></div></div>' +
-          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn btn-primary" id="iv-start">Start interview</button></p>' +
-          '<p class="pr-hint" id="ivp-why" role="status"></p>' +
-          '<div class="iv-panel"><h3>How it works</h3><ol class="iv-how">' + PR.how.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol></div>";
+          '<p class="iv-est"><span class="pr-hint">Est. time</span><b class="num" id="ivp-est"></b><span class="pr-hint">About 2 minutes a question.</span></p>' +
+          '<div class="ivp-start"><p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn ivp-solid" id="iv-start">Start interview</button></p>' +
+          '<p class="pr-hint" id="ivp-sess" role="status"></p><p class="pr-hint" id="ivp-why" role="status"></p></div></div>' +
+          '<div class="iv-panel ivp-how"><h3>How it works</h3><ol class="iv-how">' + PR.how.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol></div></div></div>";
         var sess = $("#ivp-sess", el), startBtn = $("#iv-start", el), why = $("#ivp-why", el), weeksEl = $("#ivp-weeks", el);
         function sync() {
           var any = iv.weeks.length > 0, out = !iv.practice && iv.left === 0;
@@ -1175,18 +1332,17 @@
           $("#ivp-count", el).value = iv.count;
           $("#ivp-count-v", el).textContent = iv.count;
           $("#ivp-est", el).textContent = iv.count * 2 + " min";
-          var tl = $("#ivp-topics", el); tl.textContent = "";
-          iv.weeks.forEach(function (n) {
-            var wk = W[n - 1] || { days: [] }, li = document.createElement("li"), b = document.createElement("b");
-            b.textContent = "Week " + n + ": "; li.appendChild(b);
-            li.appendChild(document.createTextNode(wk.days.map(function (d) { return d.t; }).join(", ") + "."));
-            tl.appendChild(li);
-          });
-          var g = document.createElement("li");
-          g.textContent = any ? "Every run also has a few general questions about how you work with clients and teams." : "Pick a week to see what it covers.";
-          tl.appendChild(g);
+          $("#ivp-topics", el).innerHTML = iv.weeks.map(function (n) {
+            var wk = W[n - 1] || { days: [] };
+            return '<article class="ivp-topic"><h4>Week ' + n + "</h4><p>" + esc(wk.title || "") + "</p><ul>" + wk.days.map(function (d) { return "<li>" + esc(d.t) + "</li>"; }).join("") + "</ul></article>";
+          }).join("") + (iv.weeks.length < 3 ? '<p class="ivp-topic ivp-more-wk">' + (any ? "Pick another week to add its card" : "Pick a week to see what it covers") + "</p>" : "");
+          var mix = weekMix(iv.weeks, iv.cum), few = Math.round(iv.count * 0.4);
+          $("#ivp-mix", el).textContent = !any ? "" : "About " + few + " of your " + iv.count + " questions are about working with clients and teams. The rest come from " +
+            (mix.share ? "the weeks you picked and earlier ones." : iv.weeks.length > 1 ? "the weeks you picked." : "this week.");
+          $("#ivp-cum-h", el).textContent = mix.share ? "About " + mix.share + "% of your questions come from Week" + (mix.early.length > 1 ? "s " : " ") + andList(mix.early) + ". It varies from one interview to the next."
+            : iv.cum && any ? "You\u2019ve picked every week so far, so there\u2019s nothing earlier to add." : "Also draw from earlier weeks\u2019 material.";
           startBtn.disabled = !!block || !any || out;
-          why.textContent = block ? "" : !any ? "Pick at least one week to start." : out ? "You\u2019ve used today\u2019s interviews. Back tomorrow." : "";
+          why.textContent = block ? "" : !any ? "Pick at least one week to start." : "";   // no interviews left is said by #ivp-sess
         }
         function stop(t) { block = t; sess.textContent = t; sync(); }
         if (!L) stop("Interviews aren\u2019t available right now. Try again later.");
@@ -1212,7 +1368,7 @@
           }
           if (s) {
             var on = s.getAttribute("aria-checked") !== "true"; s.setAttribute("aria-checked", String(on));
-            if (s.id === "ivp-cum") iv.cum = on;
+            if (s.id === "ivp-cum") { iv.cum = on; sync(); }
             else { tts = on; save("iv-tts", tts); if (!tts) hush(); }
             return;
           }
@@ -1338,8 +1494,6 @@
         }
         open(first);
         if (keep) { var had = keep.focus && $(keep.focus, el); (had || $("#ivr-check", el) || $("#ivr-band", el)).focus({ preventScroll: !!had }); }
-        // a button that was off while it worked has lost the focus; give it back unless the learner moved on
-        function refocus(b) { if (document.activeElement === document.body) b.focus(); }
         $("#iv-dl", el).onclick = function () {
           var b = this; if (b.disabled) return;
           b.disabled = true; pmsg.textContent = "Making your PDF\u2026";
@@ -1389,64 +1543,58 @@
       /* System design simulator: scenarios, the client, both critics and the final score come from the program,
          through live.js. The access code goes only in the body of /design/scenarios and /design/start; the rest
          carry the session id. The drawing canvas is Excalidraw, served from this site (assets/vendor/). */
+      track: function (el) {
+        el.innerHTML = '<h2 id="iv-t-h" class="vh">Pick a design</h2><div data-sd-resume hidden></div><div class="sd-pick"><section class="sd-box sd-now" id="sd-now" aria-label="The design to start"></section>' +
+          '<section class="sd-box sd-weeks" aria-labelledby="sd-weeks-h"><h3 id="sd-weeks-h">One design a week</h3><ol id="sd-weeks"></ol></section>' +
+          '<section class="sd-box sd-more" aria-labelledby="sd-more-h"><h3 id="sd-more-h">More designs</h3><p class="pr-hint">Any design you finish can be your best this week.</p>' +
+          PR.tracks.map(function (t) {
+            return '<div class="sd-kind"><p><b>' + esc(t.t) + "</b><span>" + esc(t.b) + "</span><small>" + esc(t.e.replace(/ \u00b7 /g, ", ")) + '</small></p><button type="button" class="btn btn-quiet" data-track="' + esc(t.id) + '">' + (t.id === "agentic" ? "See AI designs" : "See full stack designs") + "</button></div>";
+          }).join("") + '</section></div><p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back to practice</button></p>';
+        el.onclick = function (e) {
+          var w = e.target.closest("[data-sd-week]"), go = e.target.closest("#sd-start");
+          if (go) sdStart(go, $("#sd-msg", el));
+          else if (w) { sd = { week: +w.getAttribute("data-sd-week"), clar: [] }; sdPick(); }
+          else if (e.target.closest("[data-sd-again]")) sdPick();
+        };
+        paintWeeks(); readWeekNames(); sdPick();
+      },
       scen: function (el) {
         var L = live(), code = L ? L.code() : "";
-        el.innerHTML = '<h2 id="iv-sc-h">' + esc(trackTitle()) + " scenarios</h2>" + '<p class="iv-lede">' + esc(C.sdScope || "") + "</p>" +
-          '<div data-sd-resume hidden></div><p class="pr-hint" id="sd-msg" role="status">Loading scenarios…</p><ul class="iv-cards iv-cards-2 sd-cards" id="sd-list"></ul>' +
-          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="track">Back</button><button type="button" class="btn btn-quiet" data-show="playbook">Playbook</button></p>';
+        el.innerHTML = '<h2 id="iv-sc-h">' + esc(trackTitle()) + '</h2><div data-sd-resume hidden></div><p class="pr-hint" id="sd-msg" role="status">Loading scenarios…</p><ul class="sd-list" id="sd-list"></ul>' +
+          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="track">Back</button></p>';
         var msg = $("#sd-msg", el), list = $("#sd-list", el);
         if (!L) { msg.textContent = "The simulator isn't available right now. Try again later."; return; }
         if (!code) { msg.textContent = "Sign in to run a scored design session."; return; }
         L.post("/design/scenarios", { passcode: code, track: sd.track }).then(function (r) {
-          var x = r.data || {};
-          if (!r.ok || !x.ok) { msg.textContent = x.error === "bad_passcode" ? "Your sign-in wasn't recognized. Log out and sign in again." : "Couldn't load the scenarios. Go back and pick the track again."; return; }
-          var done = {}; (x.completed || []).forEach(function (id) { done[id] = true; });
-          var scs = (x.scenarios || []).slice();
-          scs.sort(function (a, b) { return (b.id === sd.pick) - (a.id === sd.pick); });
-          msg.textContent = scs.length ? "" : "No scenarios for this track yet.";
+          var x = r.data || {}, done = x.completed || [], scs = x.scenarios || [];
+          if (!r.ok || !x.ok) { msg.textContent = x.error === "bad_passcode" ? "Your sign-in wasn't recognized. Log out and sign in again." : "Couldn't load the scenarios. Go back and pick them again."; return; }
+          msg.textContent = scs.length ? "Starting one uses today\u2019s try. It takes about 20 minutes to design, 45 in all." : "No scenarios here yet.";
           list.innerHTML = scs.map(function (s) {
-            return '<li class="iv-panel sd-card"><h3>' + esc(s.title || "") + (s.id === sd.pick ? ' <span class="chip">This week’s brief</span>' : "") + (done[s.id] ? ' <span class="chip">Done before</span>' : "") + "</h3>" +
-              '<p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
-              '<p class="iv-row"><button type="button" class="btn btn-primary" data-sc="' + esc(s.id || "") + '">' + (done[s.id] ? "Practice again" : "Start, about 20 min") + "</button></p></li>";
+            var again = done.indexOf(s.id) >= 0;
+            return '<li class="sd-box"><h3>' + esc(s.title || "") + (again ? ' <span class="chip">Done before</span>' : "") + '</h3><p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
+              '<button type="button" class="btn btn-outline" data-sc="' + esc(s.id || "") + '">' + (again ? "Practice again" : "Start") + "</button></li>";
           }).join("");
         }, function () { msg.textContent = "Couldn't reach the program. Check your connection and go back to try again."; });
-        el.onclick = function (e) {
-          var b = e.target.closest("[data-sc]"); if (!b || b.disabled) return;
-          b.disabled = true; msg.textContent = "Opening the session…";
-          L.post("/design/start", { passcode: L.code(), scenarioId: b.getAttribute("data-sc") }).then(function (r) {
-            var x = r.data || {};
-            if (r.ok && x.ok && x.sessionId) {
-              sdSess = { acc: 0, on: 0 };
-              sd = { track: sd.track, pick: sd.pick, id: x.sessionId, sc: x.scenario || {}, start: Date.now(), deadline: +x.deadlineAt || Date.now() + 1200000, end: 0, clar: [], scene: null, png: null, explain: "", draft: "", delivery: null, sub: null, fu: [], fi: 0, res: null };
-              save(SDKEY, { id: x.sessionId, savedAt: Date.now() }); sdOpen = null;
-              show("design"); return;
-            }
-            b.disabled = false;
-            msg.textContent = x.error === "cap_reached" ? "You've used today's System design attempt. Come back tomorrow; your best this week counts."
-              : x.error === "bad_passcode" ? "Your sign-in wasn't recognized. Log out and sign in again." : "Couldn't open the session. Try again in a moment.";
-          }, function () { b.disabled = false; msg.textContent = "Couldn't reach the program. Try again."; });
-        };
+        el.onclick = function (e) { var b = e.target.closest("[data-sc]"); if (b) sdStart(b, msg); };
       },
       design: function (el) {
-        var L = live(), ph = PR.phases.slice(0, 3), s = sd.sc || {};
-        el.innerHTML = '<h2 id="iv-d-h">' + esc(s.title || "System Design Simulator") + '</h2><p class="iv-lede">' + esc(C.sdSub || "") + "</p>" +
-          '<div class="iv-panel"><div class="iv-phases" aria-hidden="true">' + ph.map(function (p, i) { return '<span class="iv-phase" data-ph="' + i + '"><i></i>' + esc(p[0].replace(/^\d\.\s*/, "")) + ", " + esc(p[2]) + "</span>"; }).join("") + "</div>" +
-          '<p class="pr-hint num" id="iv-elapsed" role="timer" aria-live="off"></p><p class="pr-hint num sd-sess" id="sd-sess" aria-live="off"></p></div>' +
-          '<div class="iv-design"><div class="sd-canvas" id="sd-canvas" aria-label="Diagram canvas"><p class="pr-hint">Loading the drawing canvas…</p></div>' +
-          '<div class="iv-panel iv-panel-flush"><h3>Client brief</h3><p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
-          '<p class="pr-hint">' + esc(C.brief1 || "") + '</p><p class="pr-hint">' + esc(C.brief2 || "") + "</p>" +
-          '<h3>Clarify with the client</h3><p class="pr-hint">' + esc(C.clarify || "") + '</p><ul class="iv-chatlog" id="iv-clog" aria-label="Your questions and the client’s answers"></ul><p class="pc-typing" id="sd-ctyping"></p>' +
-          '<form class="pc-row" id="iv-clar"><label class="sr-only" for="iv-clar-in">Question for the client</label><textarea class="pr-input" id="iv-clar-in" rows="2" maxlength="1000" placeholder="' + esc(C.clarifyPh || "") + '"></textarea>' +
-          (STT && STT.supported && STT.supported() ? '<button type="button" class="btn btn-quiet" id="sd-mic" aria-pressed="false">Speak</button>' : "") +
-          '<button type="submit" class="btn btn-outline" id="sd-ask">Ask</button></form></div></div>' +
-          '<p class="iv-row"><button type="button" class="btn btn-primary" id="sd-done">Done, explain and submit</button><button type="button" class="btn btn-quiet" id="sd-leave">Save and leave for now</button></p>' +
-          '<p class="pr-hint">Your place saves as you go. If you leave or your computer stops, come back to the practice page and continue: the clock pauses while you’re away.</p>';
+        var L = live(), s = sd.sc || {};
+        el.innerHTML = '<div class="sd-two"><section class="sd-box sd-side"><h2 id="iv-d-h">The brief</h2><p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
+          "<details><summary>How to spend the 20 minutes</summary><p>" + esc(C.sdSub || "") + "</p><p>" + esc(C.brief1 || "") + "</p><p>" + esc(C.brief2 || "") + "</p></details>" +
+          '<h3>Ask the client</h3><p class="pr-hint">' + esc(C.clarify || "") + '</p><ul class="iv-chatlog" id="iv-clog" aria-label="Your questions and the client’s answers"></ul><p class="pc-typing" id="sd-ctyping"></p>' +
+          '<form class="sd-ask" id="iv-clar"><label class="sr-only" for="iv-clar-in">Question for the client</label><textarea class="pr-input" id="iv-clar-in" rows="2" maxlength="1000" placeholder="Ask one thing at a time"></textarea>' +
+          (STT && STT.supported && STT.supported() ? '<button type="button" class="btn btn-quiet" id="sd-mic" aria-pressed="false" aria-label="Speak your question">' + icon("mic") + "</button>" : "") +
+          '<button type="submit" class="btn btn-outline" id="sd-ask">Send</button></form></section>' +
+          '<div class="sd-canvas" id="sd-canvas" role="region" aria-label="Diagram canvas"><p class="pr-hint">Loading the drawing canvas…</p></div></div>' +
+          '<div class="sd-foot"><p class="sd-clk num" id="iv-elapsed" role="timer" aria-live="off"></p><p class="sd-say"><span id="sd-over">left.</span> <span class="sd-wide">About <span data-ph="0">5 minutes to ask</span>, <span data-ph="1">10 to draw</span>, <span data-ph="2">5 on the hard part</span>. Saved as you go, and the clock stops while you\u2019re away. </span><span class="sd-sess" id="sd-sess" aria-live="off"></span></p>' +
+          '<button type="button" class="btn btn-quiet" id="sd-leave">Save and leave</button><button type="button" class="btn ivp-solid" id="sd-done">Done, explain it</button></div>';
         var log = $("#iv-clog", el), typing = $("#sd-ctyping", el), inp = $("#iv-clar-in", el), ask = $("#sd-ask", el), micBtn = $("#sd-mic", el), mode = "typed", asking = false;
         function drawLog() {
           log.innerHTML = sd.clar.map(function (t) { return t.role === "learner" ? "<li data-me>" + esc(t.text) + "</li>" : "<li>" + esc(t.text) + "</li>"; }).join("");
           log.scrollTop = log.scrollHeight;
         }
-        function stopMic() { if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; } if (micBtn) { micBtn.setAttribute("aria-pressed", "false"); micBtn.textContent = "Speak"; } }
+        function mic(on) { if (micBtn) { micBtn.setAttribute("aria-pressed", String(on)); micBtn.setAttribute("aria-label", on ? "Stop recording" : "Speak your question"); } }
+        function stopMic() { if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; } mic(false); }
         el.onsubmit = function (e) {
           e.preventDefault();
           var q = inp.value.trim(); if (!q || asking) return;
@@ -1464,15 +1612,24 @@
           curRec = STT.createRecorder({
             onUpdate: function (t) { inp.value = t.slice(0, 1000); mode = "speech"; },
             onError: function (k) { stopMic(); if (k !== "no-speech" && k !== "aborted") typing.textContent = "Speech capture isn't working in this browser right now, so type your question."; },
-            onEnd: function () { curRec = null; if (micBtn) { micBtn.setAttribute("aria-pressed", "false"); micBtn.textContent = "Speak"; } }
+            onEnd: function () { curRec = null; mic(false); }
           });
-          micBtn.setAttribute("aria-pressed", "true"); micBtn.textContent = "Stop";
+          mic(true);
           try { curRec.start(); } catch (e) { stopMic(); }
         };
         drawLog();
-        function flush() { var j = sceneJson(), b = {}; if (j && j.length !== sd.snapLen) { sd.snapLen = j.length; b.sceneJson = j; sd.scene = j; } sdSave(b); }
+        function flush() {
+          var j = sceneJson(), b = {};
+          if (j && j.length !== sd.snapLen) { sd.snapLen = j.length; b.sceneJson = j; sd.scene = j; }
+          sdSave(b);
+        }
+        // After Back to drawing the program already holds a picture, so leaving sends a new one, once.
+        function repicture() {
+          var mine = sd;
+          if (sd.png) pngOf().then(function (p) { if (p && mine === sd) { sd.png = p; sdSave({ scenePng: p }); } });
+        }
         sdFlush = flush;
-        $("#sd-leave", el).onclick = function () { flush(); sdFlush = null; show("arena"); say("Saved. Continue from the card at the top when you’re back."); };
+        $("#sd-leave", el).onclick = function () { flush(); repicture(); sdFlush = null; show("arena"); say("Saved. Continue from the card at the top when you’re back."); };
         $("#sd-done", el).onclick = function () {
           var b = this; b.disabled = true; b.textContent = "Saving your diagram…";
           sd.end = sd.end || Date.now(); sd.scene = sceneJson(); sdFlush = null;
@@ -1484,36 +1641,35 @@
         });
         sdTick = setInterval(function () { if (sdFlush) sdFlush(); }, 15000);
         function frame() {
-          var ms = Date.now() - sd.start, m = ms / 60000, bounds = [[0, 5], [5, 15], [15, 20]], left = sd.deadline - Date.now();
-          $("#iv-elapsed", el).textContent = left >= 0 ? "Design budget: " + clockText(ms) + " of 20:00" : "Over the 20-minute target by " + clockText(-left) + ". Each extra minute costs a point.";
-          $$(".iv-phase", el).forEach(function (p, i) {
-            var b = bounds[i], f = Math.max(0, Math.min(1, (m - b[0]) / (b[1] - b[0])));
-            p.style.setProperty("--p", f.toFixed(3));
-            p.toggleAttribute("data-cur", m >= b[0] && (m < b[1] || i === 2));
-          });
+          var m = (Date.now() - sd.start) / 60000, left = sd.deadline - Date.now(), clk = $("#iv-elapsed", el);
+          clk.textContent = clockText(Math.abs(left));
+          clk.toggleAttribute("data-over", left < 0);
+          $("#sd-over", el).textContent = left >= 0 ? "left." : "over the 20 minutes. Each extra minute costs a point.";
+          $$("[data-ph]", el).forEach(function (p, i) { p.toggleAttribute("data-cur", i === (m < 5 ? 0 : m < 15 ? 1 : 2)); });
         }
         frame(); timers.push(setInterval(frame, 1000)); sessTick(el);
       },
       explain: function (el) {
-        el.innerHTML = '<h2 id="iv-x-h">Explain your design</h2><p class="iv-lede">' + esc(C.explain || "") + "</p>" + thumb() +
-          '<div class="iv-panel"><p class="pr-hint">' + esc(C.explainHint || "") + '</p><p class="pr-hint num sd-sess" id="sd-sess" aria-live="off"></p><div id="iv-x-box"></div></div>';
+        el.innerHTML = '<div class="sd-two"><section class="sd-box sd-side"><h2 id="iv-x-h">Tell the client what you built</h2><ul class="sd-tell"><li>What it does, start to finish</li><li>Why you chose each main part</li><li>What you gave up, and what else you considered</li><li>What happens when a part fails</li></ul><div class="sd-ans" id="iv-x-box"></div></section>' +
+          sdDrawn('<button type="button" class="btn btn-quiet" id="sd-back">Back to drawing</button>') + "</div>" + sdBar(10, "Submit");
         sessTick(el);
         var dirty = false;
         sdFlush = function () { if (dirty) { dirty = false; sdSave({ explainDraft: sd.draft || "" }); } };
         sdTick = setInterval(function () { if (sdFlush) sdFlush(); }, 15000);
-        answerBox($("#iv-x-box", el), 600000, "Submit design for review", function (t, d) { sd.explain = t.trim(); sd.draft = sd.explain; sd.delivery = d; dirty = true; show("reviewing"); }, false,
-          { text: sd.draft || "", max: { w: 1500, c: 10000 }, onInput: function (t) { sd.draft = t; dirty = true; sdKeep({ explainDraft: t }); } });
+        // The design clock picks up where Done stopped it.
+        $("#sd-back", el).onclick = function () { var away = Date.now() - (sd.end || Date.now()); sd.start += away; sd.deadline += away; sd.end = 0; show("design"); };
+        answerBox($("#iv-x-box", el), 600000, "Submit", function (t, d) { sd.explain = t.trim(); sd.draft = sd.explain; sd.delivery = d; dirty = true; show("reviewing"); }, false,
+          { bar: $(".sd-foot", el), text: sd.draft || "", max: { w: 1500, c: 10000 }, onInput: function (t) { sd.draft = t; dirty = true; sdKeep({ explainDraft: t }); } });
       },
       /* Between Explain and the follow-ups: the two critics and the drawing review run at the same time on the
          program, so all three show as running together; the follow-up questions come back with them. */
       reviewing: function (el) {
         var L = live();
         sdWait(el, {
-          hid: "iv-v-h", title: "Two experts are reviewing your design",
-          lede: "They review at the same time, so this takes about as long as the slowest of them. Your design and explanation are saved.",
-          steps: ["Design and explanation saved", "Systems design expert is reviewing the architecture", "Senior FDE is reviewing how you’d deliver it to the client", "Your drawing is being reviewed on its own", "Then: your follow-up questions"],
+          hid: "iv-v-h", title: "Two reviewers are reading it", next: "Your first follow-up will show here",
+          steps: ["Your design and explanation are saved", "Systems design expert: the architecture", "Senior FDE: how you’d deliver it to the client", "Your drawing, on its own"],
           done: 1, running: 3,
-          msg: "The critics are reading your design now.",
+          msg: "They read at the same time.",
           slow: "Still working. A careful review can take a minute or two.",
           doneMsg: "Reviews are in. Opening your follow-up questions.",
           failMsg: "The review didn’t come back. Your design is kept; try again.",
@@ -1526,11 +1682,10 @@
       dscoring: function (el) {
         var L = live();
         sdWait(el, {
-          hid: "iv-d-h", title: "Scoring your follow-ups and building your report",
-          lede: "Your answers are saved. This is the last step before your results.",
-          steps: ["Follow-up answers saved", "Scoring each follow-up answer", "Adding up your scores by area", "Putting your report together: both critics, your drawing and your questions"],
+          hid: "iv-ds-h", title: "Scoring your follow-ups", next: "Your results will show here",
+          steps: ["Your answers are saved", "Scoring each answer", "Adding up your scores by area", "Putting your report together"],
           done: 1, running: 1,
-          msg: "Your follow-up answers are being scored now.",
+          msg: "This is the last step before your results.",
           slow: "Still working. Scoring each answer can take a minute.",
           doneMsg: "Your report is ready.",
           failMsg: "Your feedback didn’t come back. Your answers are kept; try again.",
@@ -1539,247 +1694,66 @@
         });
       },
       adapt: function (el) {
-        var n = sd.fu.length, f = sd.fu[sd.fi] || null;
-        el.innerHTML = '<h2 id="iv-a-h">Design submitted, one more round</h2><p class="iv-lede">' + esc(C.adaptLede || "") + "</p>" + thumb() +
-          '<div class="iv-panel"><h3>Re-think your design (adaptability round)</h3><p class="pr-hint">' + esc(C.adaptHow || "") + " No clock on each answer; about 5 minutes apiece keeps you near 45 in all.</p>" +
-          '<p class="pr-hint num sd-sess" id="sd-sess" aria-live="off"></p>' +
-          (f ? '<p class="iv-q"><span class="chip">Follow-up ' + (sd.fi + 1) + " of " + n + '</span></p><p class="iv-q-t">' + esc(f.question) + '</p><div id="iv-a-box"></div>' : '<p class="pr-hint">No follow-ups this time.</p><div id="iv-a-box"></div>') +
-          '</div>';
+        var n = sd.fu.length, f = sd.fu[sd.fi] || null, last = sd.fi >= n - 1;
+        el.innerHTML = '<div class="sd-two"><section class="sd-box sd-side">' + (f ? '<p class="sd-of">' + (sd.fi + 1) + " of " + n + '</p><h2 id="iv-a-h">' + esc(f.question) + '</h2><p class="pr-hint">Say what you\u2019d change and what it costs. Your scores come after ' + (n > 2 ? "all " + n : n > 1 ? "both" : "this one") + '.</p><div class="sd-ans" id="iv-a-box"></div>'
+          : '<h2 id="iv-a-h">No follow-ups this time</h2><button type="button" class="btn ivp-solid" id="sd-see">See my feedback</button>') +
+          "</section>" + sdDrawn() + "</div>" + (f ? sdBar(5, last ? "Submit and see my scores" : "Next follow-up") : "");
         sessTick(el);
         function finish() { show("dscoring"); }
-        if (!f) { $("#iv-a-box", el).innerHTML = '<p class="iv-row"><button type="button" class="btn btn-primary">See my feedback</button></p>'; $("#iv-a-box button", el).onclick = finish; return; }
+        if (!f) { $("#sd-see", el).onclick = finish; return; }
         var dirty = false;
         sdFlush = function () { if (dirty) { dirty = false; sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); } };
         sdTick = setInterval(function () { if (sdFlush) sdFlush(); }, 15000);
-        answerBox($("#iv-a-box", el), 300000, sd.fi < n - 1 ? "Next follow-up" : "Submit and reveal my feedback", function (t, d) {
+        answerBox($("#iv-a-box", el), 300000, "", function (t, d) {
           f.transcript = t.trim(); f.draft = f.transcript; f.delivery = d; dirty = false;
-          if (sd.fi < n - 1) { sd.fi++; sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); show("adapt"); } else { sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); sdFlush = null; finish(); }
-        }, false, { text: f.draft && !f.transcript ? f.draft : "", max: { w: 750, c: 5000 }, onInput: function (t) { f.draft = t; dirty = true; sdKeep({ followupDrafts: sdDrafts(), fi: sd.fi }); } });
+          if (!last) { sd.fi++; sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); show("adapt"); } else { sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); sdFlush = null; finish(); }
+        }, false, { bar: $(".sd-foot", el), text: f.draft && !f.transcript ? f.draft : "", max: { w: 750, c: 5000 }, onInput: function (t) { f.draft = t; dirty = true; sdKeep({ followupDrafts: sdDrafts(), fi: sd.fi }); } });
       },
-      /* System design results, laid out like the AI interview report: score with band and bar, summary, the
-         drawn design beside its review, each critic's own view, a 2x2 of strengths, focus areas, next steps and
-         scores by area, a rated card per follow-up, and the scoping chat beside the questions that would have
-         added more. The program keeps the report for the trainer; Save as PDF draws the same report (sdPdf). */
+      /* Results: the score and its areas, what to do about it and what each reviewer said across the top; the drawing with
+         its own review beside the follow-ups and the questions. The program keeps the report for the trainer; Save as PDF
+         draws the same report (sdPdf). */
       dresults: function (el) {
-        var R = sdReport(), tb = band(R.total), filled = Math.max(1, Math.floor(R.total / 10));
-        var L = live(); if (L && sd.id) L.post("/design/snapshot", { sessionId: sd.id, seen: true }).then(null, function () {});
+        var R = sdReport(), L = live();
+        if (L && sd.id) L.post("/design/snapshot", { sessionId: sd.id, seen: true }).then(null, function () {});
         try { localStorage.removeItem("fde-d:pr-" + SDKEY); } catch (e) { /* storage blocked */ }
-        function badge(sc, label) { return '<span class="rep-badge" data-band="' + band(sc) + '"><b class="num">' + sc + "</b>" + esc(label || BANDS[band(sc)]) + "</span>"; }
-        function list(a, none) { return a.length ? a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") : '<li class="pr-hint">' + esc(none || "None this time.") + "</li>"; }
-        function pts(rows) { return '<dl class="sdr-pts">' + rows.map(function (r) { return "<div><dt>" + icon(r[0]) + r[1] + "</dt><dd><ul>" + list(r[2]) + "</ul></dd></div>"; }).join("") + "</dl>"; }
-        function critic(c) {
-          if (!c.v) return '<article class="sdr-critic"><h4>' + c.who + '</h4><p class="pr-hint">No separate notes from this critic for this attempt.</p></article>';
-          return '<article class="sdr-critic"><h4>' + c.who + '</h4><p class="sdr-verdict">' + esc(c.v.verdict || "") + "</p>" +
-            pts([["worked", "What held up", c.v.held || []], ["improve", "What they\u2019d push on", c.v.push || []]]) + "</article>";
+        function num(n) { return n == null ? "" : sdNum(n); }
+        function list(h, a) { return "<h4>" + h + "</h4><ul>" + (a.length ? a.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") : "<li>None this time.</li>") + "</ul>"; }
+        function para(h, t) { return t ? "<h4>" + h + "</h4><p>" + esc(t) + "</p>" : ""; }
+        function critic(who, c) {
+          return "<h3>" + who + "</h3>" + (c ? "<p>" + esc(c.verdict) + "</p><details><summary>What held up, and what they\u2019d push on</summary>" + list("Held up", c.held) + list("Push on", c.push) + "</details>" : '<p class="pr-hint">No separate notes this time.</p>');
         }
-        function peek(id, k, label, text, n) {
-          return { b: '<button type="button" class="rep-peek-b" aria-expanded="false" aria-controls="' + id + "-" + k + '">' + icon(k) + label + "</button>",
-            p: '<div class="rep-pop" id="' + id + "-" + k + '" role="region" aria-label="' + label + ", follow-up " + n + '" hidden><h5>' + label + "</h5><p>" + esc(text) + "</p></div>" };
-        }
-        function fcard(f) {
-          var id = "sdr-f-" + f.n, a = peek(id, "answer", "Your answer", f.answer || "Not answered.", f.n), m = f.model ? peek(id, "strong", "A strong answer", f.model, f.n) : null;
-          return '<article class="rep-card" id="' + id + '"' + (f.score != null ? ' data-band="' + band(f.score) + '"' : "") + '><div class="rep-card-h"><h4>Follow-up ' + f.n + " of " + R.fu.length + "</h4>" + (f.score != null ? badge(f.score) : "") + "</div>" +
-            '<p class="rep-q">' + esc(f.question) + "</p>" +
-            (f.worked || f.improve ? '<dl class="rep-pts sdr-two"><div><dt>' + icon("worked") + "What worked</dt><dd>" + esc(f.worked || "Nothing noted.") + "</dd></div><div><dt>" + icon("improve") + "To improve</dt><dd>" + esc(f.improve || "Nothing major.") + "</dd></div></dl>" : "") +
-            '<div class="rep-peek">' + a.b + (m ? m.b : "") + "</div>" + a.p + (m ? m.p : "") + "</article>";
-        }
-        el.innerHTML = '<div class="rep-layout" id="sdr-layout"' + (iv.fold ? " data-fold" : "") + '><article class="rep" aria-labelledby="iv-dr-h">' +
-          '<header class="rep-head"><h2 id="iv-dr-h">' + esc(R.title) + '</h2><p class="rep-meta">' + esc(R.meta) + "</p></header>" +
-          '<div class="rep-top"><div class="rep-score" data-band="' + tb + '" data-in><p class="rep-big"><b class="num">' + R.total + '</b><span class="rep-of">/ 100</span><span class="rep-band">' + BANDS[tb] + "</span>" +
-          (R.best ? '<span class="chip">Personal best today</span>' : "") + "</p>" +
-          '<div class="rep-bar" role="img" aria-label="' + R.total + " out of 100, in the " + BANDS[tb] + ' band">' + Array.from({ length: 10 }, function (_, i) { return i < filled ? '<i data-band="' + bandOfStep(i + 1) + '"></i>' : "<i></i>"; }).join("") + "</div>" +
-          '<div class="rep-scale" aria-hidden="true">' + BANDS.slice(1).map(function (b, i) { return "<span" + (i + 1 === tb ? ' data-on data-band="' + tb + '"' : "") + ">" + b + "</span>"; }).join("") + "</div>" +
-          '<p class="sdr-bar">' + esc(R.barLine) + "</p></div>" +
-          '<section class="rep-sec rep-sumsec"><h3>Summary</h3><p class="rep-lead">' + esc(R.summary || "No summary came back for this attempt.") + "</p></section></div>" +
-          '<section class="rep-sec"><div class="sdr-head"><h3>Your design</h3>' + (R.diagram ? badge(R.diagram.score) : "") + '</div><div class="sdr-design">' +
-          (R.png ? '<figure class="sdr-fig"><button type="button" class="sdr-zoom" id="sdr-zoom" aria-haspopup="dialog" aria-label="Open your diagram full size"><img src="' + R.png + '" alt="Your diagram, as you submitted it"></button>' +
-            "<figcaption>" + esc(R.figLine) + "</figcaption></figure>" : '<p class="pr-hint">No diagram was drawn for this attempt.</p>') +
-          '<div class="sdr-dreview">' + (R.diagram
-            ? pts([["worked", "What works", R.diagram.worked], ["improve", "What\u2019s missing", R.diagram.missing], ["strong", "To make it clearer, add", R.diagram.add]])
-            : '<p class="pr-hint">The drawing wasn\u2019t reviewed on its own this time.</p>') + "</div></div></section>" +
-          '<section class="rep-sec"><h3>What the two critics said</h3><div class="sdr-critics">' + critic({ who: "Systems design expert", v: R.critics.systems }) + critic({ who: "Senior FDE", v: R.critics.fde }) + "</div></section>" +
-          '<div class="sdr-three"><section class="rep-sec"><h3>Strengths</h3><ul class="rep-list">' + list(R.strengths) + "</ul></section>" +
-          '<section class="rep-sec"><h3>Focus areas</h3><ul class="rep-list">' + list(R.focus) + "</ul></section>" +
-          '<section class="rep-sec"><h3>Next time</h3><ul class="rep-list">' + list(R.next) + "</ul></section></div>" +
-          '<section class="rep-sec"><h3>Scores by area</h3><ol class="rep-rows sdr-rows">' + R.dims.map(function (d) {
-            return '<li><span data-band="' + band(d.score) + '"><span class="rep-row-t"><b>' + esc(d.label) + '</b><span class="sdr-w"> \u00b7 ' + esc(d.weight) + "</span></span>" + badge(d.score) + "</span></li>";
-          }).join("") + "</ol>" + (R.timeNote ? '<p class="rep-note">' + esc(R.timeNote) + "</p>" : "") + "</section>" +
-          '<section class="rep-sec rep-notes"><div class="rep-notes-h"><h3>The follow-ups</h3></div>' + (R.adaptNote ? '<p class="rep-lead sdr-adapt">' + esc(R.adaptNote) + "</p>" : "") +
-          (R.fu.length ? '<div class="rep-cards">' + R.fu.map(fcard).join("") + "</div>" : '<p class="pr-hint">No follow-ups this time.</p>') + "</section>" +
-          '<section class="rep-sec"><h3>Scoping with the client</h3><div class="sdr-scope"><div><h4>Your questions</h4>' + (R.convo.length ? '<ol class="sdr-convo">' + R.convo.map(function (t) {
-              return "<li" + (t.score != null ? ' data-band="' + band(t.score) + '"' : "") + '><div class="sdr-qh"><p class="sdr-q">' + esc(t.q) + "</p>" + (t.score != null ? badge(t.score) : "") + "</div>" +
-                (t.a ? '<p class="sdr-a">Client: ' + esc(t.a) + "</p>" : "") + (t.note ? '<p class="sdr-note">' + esc(t.note) + "</p>" : "") + "</li>";
-            }).join("") + "</ol>" : '<p class="pr-hint">You didn\u2019t ask the client anything before designing. Scoping is a fifth of the score.</p>') +
-          "</div><div><h4>Questions that would have added more value</h4>" + (R.better.length ? '<ol class="sdr-better">' + R.better.map(function (q) { return "<li><p>" + esc(q.q) + "</p>" + (q.why ? '<p class="sdr-a">' + esc(q.why) + "</p>" : "") + "</li>"; }).join("") + "</ol>"
-            : '<p class="pr-hint">None this time.</p>') + "</div></div></section></article>" +
-          '<aside class="rep-dock" aria-labelledby="sdr-dock-h"><div class="rep-dock-in"><div class="rep-dock-top"><h3 id="sdr-dock-h">Your report</h3>' +
-          '<button type="button" class="ivp-fold" id="sdr-fold" aria-expanded="' + !iv.fold + '" aria-controls="sdr-dock-body" aria-label="' + (iv.fold ? "Expand" : "Collapse") + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
-          '<div class="rep-dock-body" id="sdr-dock-body"><p class="pr-hint">Your trainer can see this report. Save it as a PDF to keep your own copy.</p>' +
-          '<button type="button" class="btn btn-primary" id="sdr-dl">Save as PDF</button><p class="pr-hint rep-dock-h">Downloads ' + esc(R.file) + "</p>" +
-          '<button type="button" class="btn btn-outline" data-show="track">Another scenario</button>' +
-          '<button type="button" class="btn btn-quiet" data-show="arena">Back to practice</button><p class="pr-hint" id="ivp-dock-msg" role="status"></p></div></div></aside></div>' +
-          (R.png ? '<dialog class="sdr-dialog" id="sdr-dialog" aria-label="Your diagram"><img src="' + R.png + '" alt="Your diagram, full size"><form method="dialog"><button class="btn btn-primary" value="close">Close</button></form></dialog>' : "");
-        peeked = null;
-        var lay = $("#sdr-layout", el), dmsg = $("#ivp-dock-msg", el), dlg = $("#sdr-dialog", el);
-        $("#sdr-fold", el).onclick = function () {
-          iv.fold = !iv.fold;
-          if (iv.fold) lay.setAttribute("data-fold", ""); else lay.removeAttribute("data-fold");
-          this.setAttribute("aria-expanded", String(!iv.fold)); this.setAttribute("aria-label", iv.fold ? "Expand" : "Collapse");
-        };
+        el.innerHTML = '<h2 id="iv-dr-h" class="vh">Your results</h2><div class="sdr-top"><section class="sd-box" aria-label="Your score"><p class="sdr-score"><b class="num">' + R.total + "</b><span " + (R.mastered ? "data-ok>Cleared, " : "data-low>Not yet, ") + R.bar + " needed</span></p>" +
+          '<div class="sdr-meter" role="img" aria-label="' + R.total + " out of 100, " + R.bar + ' needed" style="--w: ' + R.total / 100 + "; --at: " + R.bar + '%"><i></i></div>' +
+          '<p class="pr-hint">' + BANDS[band(R.total)] + (R.best ? ". Personal best today" : "") + ". Your best this week counts.</p><p>" + esc(R.summary || "No summary came back for this attempt.") + "</p>" +
+          '<h3>By area</h3><ul class="sdr-areas">' + R.dims.map(function (d) { return "<li" + (d.score < PASS ? " data-low" : "") + "><span>" + esc(d.label) + "<small>" + esc(d.weight) + '</small></span><span class="sdr-meter" aria-hidden="true" style="--w: ' + d.score / 100 + '"><i></i></span><b class="num">' + d.score + "</b></li>"; }).join("") + "</ul>" +
+          (R.timeNote ? '<p class="pr-hint">' + esc(R.timeNote) + "</p>" : "") + "</section>" +
+          '<section class="sd-box" aria-label="What to keep and what to change">' + list("Did well", R.strengths) + list("Work on", R.focus) + list("Next time", R.next) + "</section>" +
+          '<section class="sd-box" aria-label="What the two reviewers said">' + critic("Systems design expert", R.critics.systems) + critic("Senior FDE", R.critics.fde) + "</section></div>" +
+          '<div class="sd-two sdr-low"><section class="sd-box sd-side"><h3>Your follow-ups</h3>' + (R.adaptNote ? "<p>" + esc(R.adaptNote) + "</p>" : "") +
+          (R.fu.map(function (f) {
+            return "<details><summary><span>" + esc(f.question) + "</span>" + num(f.score) + "</summary>" + para("What worked", f.worked) + para("To improve", f.improve) + para("Your answer", f.answer || "Not answered.") + para("A strong answer", f.model) + "</details>";
+          }).join("") || '<p class="pr-hint">No follow-ups this time.</p>') +
+          "<h3>What you asked</h3>" + (R.convo.map(function (t) {
+            return "<details><summary><span>" + esc(t.q) + "</span>" + num(t.score) + "</summary>" + para("The client", t.a) + para("Note", t.note) + "</details>";
+          }).join("") || '<p class="pr-hint">You didn\u2019t ask the client anything before designing. Scoping is a fifth of the score.</p>') +
+          "<h3>Would have helped to ask</h3>" + (R.better.length ? "<ul>" + R.better.map(function (q) { return "<li>" + esc(q.q) + (q.why ? "<small>" + esc(q.why) + "</small>" : "") + "</li>"; }).join("") + "</ul>" : '<p class="pr-hint">Nothing this time.</p>') + "</section>" +
+          '<section class="sd-box sd-draw" aria-label="Your drawing"><div class="sd-draw-h"><h3>Your drawing</h3>' + (R.diagram ? num(R.diagram.score) : "") + "</div>" +
+          (R.png ? '<button type="button" class="sdr-zoom" id="sdr-zoom" aria-haspopup="dialog" aria-label="Open your drawing full size">' + sdImg() + '</button><p class="pr-hint">' + esc(R.figLine) + "</p>" : '<p class="pr-hint">Nothing was drawn for this attempt.</p>') +
+          (R.diagram ? '<div class="sdr-three"><div>' + list("What works", R.diagram.worked) + "</div><div>" + list("What\u2019s missing", R.diagram.missing) + "</div><div>" + list("To make it clearer, add", R.diagram.add) + "</div></div>" : '<p class="pr-hint">The drawing wasn\u2019t reviewed on its own this time.</p>') + "</section></div>" +
+          '<div class="sd-foot sdr-foot"><p class="sd-say">Your trainer can see this report. Save it as a PDF to keep your own copy. ' + esc(R.meta) + '. <span id="sdr-msg" role="status"></span></p><button type="button" class="btn btn-quiet" id="sdr-dl">Save as PDF</button><button type="button" class="btn btn-quiet" data-show="track">Another design</button><button type="button" class="btn ivp-solid" data-show="arena">Back to practice</button></div>' +
+          (R.png ? '<dialog class="sdr-dialog" id="sdr-dialog" aria-label="Your drawing">' + sdImg() + '<form method="dialog"><button class="btn ivp-solid" value="close">Close</button></form></dialog>' : "");
+        var msg = $("#sdr-msg", el), dlg = $("#sdr-dialog", el);
         if (dlg) {
           $("#sdr-zoom", el).onclick = function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); };
           dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
         }
         $("#sdr-dl", el).onclick = function () {
           var b = this; if (b.disabled) return;
-          b.disabled = true; dmsg.textContent = "Making your PDF\u2026";
-          Promise.all([loadPdf(), imgSize(R.png)]).then(function (a) { R.imgDims = a[1]; sdPdf(a[0], R).save(R.file); dmsg.textContent = "Saved " + R.file + " to your downloads."; },
-            function () { dmsg.textContent = "The PDF didn\u2019t build. Check your connection and try again."; })
-            .then(function () { b.disabled = false; });
+          b.disabled = true; msg.textContent = "Making your PDF\u2026";
+          Promise.all([loadPdf(), imgSize(R.png)]).then(function (a) { R.imgDims = a[1]; sdPdf(a[0], R).save(R.file); msg.textContent = "Saved " + R.file + " to your downloads."; },
+            function () { msg.textContent = "The PDF didn\u2019t build. Check your connection and try again."; })
+            .then(function () { b.disabled = false; refocus(b); });
         };
-        el.onclick = function (e) {
-          var b = e.target.closest(".rep-peek-b");
-          if (b) { if (peeked === b) closePeek(); else openPeek(b); return; }
-          if (!e.target.closest(".rep-pop")) closePeek();
-        };
-      },
-      /* Collaborator Chat: the teammate and the grade come from the program, through live.js. The access code goes
-         only in the body of /collab/start; message and finish carry the chat's id. */
-      collab: function (el) {
-        var wk = W[cb.week - 1] || { days: [] }, L = live(), code = L ? L.code() : "";
-        el.innerHTML = '<h2 id="iv-c-h">Collaborator Chat</h2><p class="pr-hint" id="cb-sess" role="status"></p>' +
-          '<div class="iv-panel"><div class="iv-cols">' +
-          '<div class="pr-field"><label for="cb-week">Week</label><select class="pr-input" id="cb-week">' + W.map(function (w) { return '<option value="' + w.w + '"' + (w.w === cb.week ? " selected" : "") + ">Week " + w.w + "</option>"; }).join("") + "</select></div>" +
-          '<fieldset class="pr-field iv-fs"><legend class="pr-hint">Days (optional — leave empty for the whole week)</legend><div class="iv-days">' +
-          wk.days.map(function (d, i) { return '<button type="button" class="chip" data-cday="' + i + '" aria-pressed="' + (cb.days.indexOf(i) >= 0) + '" title="' + esc(d.t) + '">' + (F.WEEKDAYS || ["Mon", "Tue", "Wed", "Thu", "Fri"])[i] + '<span class="vh">: ' + esc(d.t) + "</span></button>"; }).join("") +
-          '</div><p class="pr-hint" id="cb-scope"></p></fieldset></div></div>' +
-          '<div class="iv-panel"><h3>How it works</h3><ol class="iv-how">' + PR.collabHow.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol></div>" +
-          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn btn-primary" id="cb-start">Start the chat</button></p><p class="pr-hint" id="cb-msg" role="status"></p>';
-        var sess = $("#cb-sess", el), startBtn = $("#cb-start", el), msg = $("#cb-msg", el);
-        if (!L) { sess.textContent = "The chat isn't available right now. Try again later."; startBtn.disabled = true; }
-        else if (!code) { sess.textContent = "Sign in to start a scored chat."; startBtn.disabled = true; }
-        function scope() {
-          $("#cb-scope", el).textContent = cb.days.length
-            ? cb.days.length + " day" + (cb.days.length > 1 ? "s" : "") + " selected. Your teammate's mix-up comes from this material."
-            : "Whole week. Your teammate's mix-up can come from anywhere this week.";
-        }
-        scope();
-        el.onchange = function (e) { if (e.target.id === "cb-week") { cb.week = +e.target.value; cb.days = []; RENDER.collab(el); $("#cb-week", el).focus(); } };
-        el.oninput = null;
-        el.onclick = function (e) {
-          var d = e.target.closest("[data-cday]");
-          if (d) { var i = +d.getAttribute("data-cday"), k = cb.days.indexOf(i); if (k >= 0) cb.days.splice(k, 1); else cb.days.push(i); d.setAttribute("aria-pressed", String(k < 0)); scope(); }
-          if (e.target.id === "cb-start" && !startBtn.disabled) begin();
-        };
-        function begin() {
-          var sel = cb.days.length ? cb.days.slice().sort() : wk.days.map(function (_, i) { return i; });
-          startBtn.disabled = true; msg.textContent = "Your teammate is typing…";
-          L.post("/collab/start", { passcode: L.code(), days: sel.map(function (i) { return slug(cb.week, i); }) }).then(function (r) {
-            var x = r.data || {};
-            if (r.ok && x.ok && x.sessionId) {
-              cb.id = x.sessionId; cb.who = x.colleague || "Your teammate"; cb.left = typeof x.messagesLeft === "number" ? x.messagesLeft : (x.maxTurns || 20) - (x.turnsUsed || 1);
-              cb.canFinish = false; cb.closed = false; cb.busy = false; cb.res = null;
-              cb.log = [{ by: "them", t: String(x.opening || "") }];
-              show("cchat"); return;
-            }
-            startBtn.disabled = false;
-            msg.textContent = x.error === "cap_reached" ? "You've used today's Collaborator Chats. Come back tomorrow."
-              : x.error === "bad_passcode" ? "Your sign-in wasn't recognized. Log out and sign in again."
-              : "Couldn't start the chat. Try again in a moment.";
-            if (x.error === "cap_reached" || x.error === "bad_passcode") startBtn.disabled = true;
-          }, function () { startBtn.disabled = false; msg.textContent = "Couldn't reach the program. Check your connection and try again."; });
-        }
-      },
-      cchat: function (el) {
-        var L = live(), mic = !!(STT && STT.supported && STT.supported());
-        el.innerHTML = '<h2 id="iv-cc-h">Chat with ' + esc(cb.who) + "</h2>" +
-          '<div class="iv-panel"><div class="pc-panel-head"><p class="pr-hint">Help them see where they went wrong. Ask questions, explain, share a resource or a small code fix. Code in ``` fences shows as code.</p>' +
-          '<p class="cb-left" id="cb-left" role="status"></p></div>' +
-          '<ol class="pc-log" id="cb-log" aria-label="Chat with ' + esc(cb.who) + '"></ol>' +
-          '<p class="pc-typing" id="cb-typing"></p>' +
-          '<form class="pc-compose" id="cb-form"><label class="vh" for="cb-in">Your reply</label><div class="pc-row cb-row">' +
-          '<textarea class="pr-input" id="cb-in" rows="3" maxlength="4000" placeholder="Type your reply. Ctrl+Enter or Cmd+Enter sends."></textarea>' +
-          (mic ? '<button type="button" class="btn btn-quiet" id="cb-mic" aria-pressed="false">Speak</button>' : "") +
-          '<button type="submit" class="btn btn-primary" id="cb-send">Send</button></div></form>' +
-          '<p class="iv-row"><button type="button" class="btn btn-primary" id="cb-finish" disabled>Finish and get feedback</button><button type="button" class="btn btn-quiet" data-show="arena">Leave the chat</button></p>' +
-          '<p class="pr-hint" id="cb-fmsg" role="status">Finish unlocks after a couple of replies.</p></div>';
-        var log = $("#cb-log", el), input = $("#cb-in", el), send = $("#cb-send", el), fin = $("#cb-finish", el), typing = $("#cb-typing", el), fmsg = $("#cb-fmsg", el), micBtn = $("#cb-mic", el);
-        function draw() {
-          log.innerHTML = cb.log.map(function (m) {
-            if (m.by === "sys") return '<li class="pc-found">' + esc(m.t) + "</li>";
-            var me = m.by === "me";
-            return '<li class="pc-msg cb-msg" data-from="' + (me ? "learner" : "lead") + '"><span class="pc-msg-meta">' + (me ? "You" : esc(cb.who)) + '</span><div class="cb-body">' + rich(m.t) + "</div></li>";
-          }).join("");
-          log.scrollTop = log.scrollHeight;
-          var n = Math.max(0, cb.left | 0);
-          $("#cb-left", el).textContent = n + " message" + (n === 1 ? "" : "s") + " left";
-          $("#cb-left", el).toggleAttribute("data-low", n <= 3);
-          input.disabled = send.disabled = cb.closed || cb.busy;
-          if (micBtn) micBtn.disabled = cb.closed || cb.busy;
-          fin.disabled = !cb.canFinish || cb.busy;
-          if (cb.canFinish && !cb.busy) fmsg.textContent = cb.closed ? "That's the message limit. Finish to get your feedback." : "Finish whenever it feels resolved.";
-        }
-        function stopMic() { if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; } if (micBtn) { micBtn.setAttribute("aria-pressed", "false"); micBtn.textContent = "Speak"; } }
-        function go() {
-          var t = input.value.trim();
-          if (!t || cb.busy || cb.closed) { if (!t) input.focus(); return; }
-          stopMic();
-          cb.busy = true; cb.log.push({ by: "me", t: t }); input.value = ""; typing.textContent = cb.who + " is typing…"; draw();
-          L.post("/collab/message", { sessionId: cb.id, text: t }).then(function (r) {
-            var x = r.data || {}; cb.busy = false; typing.textContent = "";
-            if (r.ok && x.ok) {
-              cb.log.push({ by: "them", t: String(x.reply || "") });
-              say(cb.who + " replied: " + String(x.reply || "").slice(0, 300));
-              if (typeof x.messagesLeft === "number") cb.left = x.messagesLeft;
-              if (x.canFinish) cb.canFinish = true;
-              if (x.capped) { cb.closed = true; cb.canFinish = true; cb.log.push({ by: "sys", t: "That's the message limit. Wrap up and finish for feedback." }); }
-            } else if (x.error === "cap_reached") {
-              cb.closed = true; cb.canFinish = true; cb.left = 0; cb.log.pop(); input.value = t;
-              cb.log.push({ by: "sys", t: "That's the message limit. Finish for feedback." });
-            } else { cb.log.pop(); input.value = t; typing.textContent = cb.who + " didn't answer. Send it again."; }
-            draw(); (cb.closed ? fin : input).focus();
-          }, function () { cb.busy = false; cb.log.pop(); input.value = t; typing.textContent = "Couldn't reach the program. Send it again."; draw(); });
-        }
-        $("#cb-form", el).onsubmit = function (e) { e.preventDefault(); go(); };
-        log.onclick = function (e) {
-          var b = e.target.closest("[data-copy]"); if (!b) return;
-          var c = b.closest(".cb-code"), txt = c ? $("code", c).textContent : "";
-          try { navigator.clipboard.writeText(txt).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1400); }, function () {}); } catch (err) { /* clipboard blocked */ }
-        };
-        input.onkeydown = function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); } };
-        if (micBtn) micBtn.onclick = function () {
-          if (curRec) { stopMic(); input.focus(); return; }
-          var base = input.value ? input.value.replace(/\s+$/, "") + " " : "";
-          curRec = STT.createRecorder({
-            onUpdate: function (t) { input.value = (base + t).slice(0, 4000); },
-            onError: function (k) { stopMic(); if (k !== "no-speech" && k !== "aborted") typing.textContent = "Speech capture isn't working in this browser right now, so type your reply."; },
-            onEnd: function () { curRec = null; if (micBtn) { micBtn.setAttribute("aria-pressed", "false"); micBtn.textContent = "Speak"; } }
-          });
-          micBtn.setAttribute("aria-pressed", "true"); micBtn.textContent = "Stop";
-          try { curRec.start(); } catch (e) { stopMic(); }
-        };
-        fin.onclick = function () {
-          if (!cb.canFinish || cb.busy) return;
-          stopMic(); cb.busy = true; fmsg.textContent = "Scoring the chat. This takes a few seconds."; draw();
-          L.post("/collab/finish", { sessionId: cb.id }).then(function (r) {
-            var x = r.data || {}; cb.busy = false;
-            if (r.ok && x.ok) { cb.res = x; show("cresults"); return; }
-            fmsg.textContent = x.error === "too_short" ? "Chat a bit more before finishing, at least a couple of replies." : "Couldn't score the chat. Try Finish again.";
-            if (x.error === "too_short" && !cb.closed) cb.canFinish = false;
-            draw();
-          }, function () { cb.busy = false; fmsg.textContent = "Couldn't reach the program. Try Finish again."; draw(); });
-        };
-        draw();
-      },
-      cresults: function (el) {
-        var x = cb.res || {}, dm = x.dims || {};
-        function li(a) { return (a || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }
-        el.innerHTML = '<h2 id="iv-cr-h">Collaborator Chat feedback</h2>' +
-          '<div class="iv-panel"><p class="iv-score"><b class="num">' + (typeof x.score === "number" ? x.score : "—") + '</b><span class="pr-hint">/100</span>' + (x.practice ? '<span class="chip">Practice account, not recorded</span>' : "") + "</p>" +
-          '<p class="iv-sum">' + (x.colleagueResolved ? esc(cb.who) + " came away understanding it." : esc(cb.who) + " is still working through it. How you collaborated is what counts.") + "</p>" +
-          '<div class="iv-dims">' + [["Collaboration", dm.collaboration], ["Curiosity", dm.curiosity], ["Resourcefulness", dm.resourcefulness], ["Sincerity", dm.sincerity]].map(function (d) { return '<p class="iv-dim"><span>' + d[0] + '</span><b class="num">' + (typeof d[1] === "number" ? d[1] : "—") + "</b></p>"; }).join("") + "</div></div>" +
-          '<div class="iv-panel iv-two"><div><h3>What you did well</h3><ul>' + (li(x.strengths) || "<li>None noted.</li>") + "</ul></div><div><h3>To grow</h3><ul>" + (li(x.improvements) || "<li>None noted.</li>") + "</ul></div></div>" +
-          '<p class="iv-row"><button type="button" class="btn btn-primary" data-show="collab">New chat</button><button type="button" class="btn btn-quiet" data-show="arena">Back to the arena</button></p>';
       },
       playbook: function (el) {
         el.innerHTML = '<h2 id="iv-p-h">System design playbook</h2><p class="iv-lede">' + esc(C.playbook || "") + "</p>" +
@@ -1787,19 +1761,21 @@
           PR.phases.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + '</td><td class="num">' + esc(r[2]) + "</td></tr>"; }).join("") + "</tbody></table></div></div>" +
           '<div class="iv-panel"><h3>The five moves</h3><ol class="iv-moves">' + PR.moves.map(function (m) { return '<li><span class="n num" aria-hidden="true">' + m.n + "</span><b>" + esc(m.t) + "</b><p>" + esc(m.b) + "</p></li>"; }).join("") + "</ol></div>" +
           '<div class="iv-panel iv-two"><div><h3>Earns points</h3><ul>' + PR.earns.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div><div><h3>Loses points</h3><ul>" + PR.loses.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></div>" +
-          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button></p>';
+          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="' + (screen("track").hidden ? "arena" : "track") + '">Back</button></p>';
       }
     };
-    /* ai-interview.html?sd=<scenario id> (from the System design brief) opens that scenario's track with it first */
-    var want = null, again = false; try { var qs = new URLSearchParams(location.search); want = qs.get("sd"); again = qs.get("resume") === "1"; } catch (e) { want = null; }
+    /* ai-interview.html?sd=<scenario id> (from the System design brief) opens that design on Pick, and ?design (from Home) opens this week's. */
+    var want = null, again = false, pick = false; try { var qs = new URLSearchParams(location.search); want = qs.get("sd"); again = qs.get("resume") === "1"; pick = qs.has("design"); } catch (e) { want = null; }
     if (again) {
       var L0 = live();
       if (L0 && L0.code()) L0.post("/design/resume", { passcode: L0.code() }).then(function (r) {
         var x = r.data || {}; sdOpen = r.ok && x.ok && (x.open || x.finished) ? x : null; paintOpen();
         var b = $("[data-sd-resume] [data-sd-continue]", root); if (b) sdContinue(b);
       }, function () {});
-    } else if (want && /^[a-z0-9-]{1,80}$/.test(want)) { sd = { track: /^ag-/.test(want) ? "agentic" : "fullstack", pick: want, clar: [] }; show("scen"); }
-    if (!again && !want) sdPeek();
+    } else if (want && /^[a-z0-9-]{1,80}$/.test(want)) { sd = { pick: want, clar: [] }; show("track"); }
+    else if (pick) show("track");
+    else sdPeek();
+    if (!screen("arena").hidden) readScores();
   }
 
   /* =================================================================== coding */

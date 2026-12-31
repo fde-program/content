@@ -43,7 +43,7 @@ test("live.js is the one way resource pages send, to the program's service and l
   const calls = js.match(/fetch\(([^,)]*)/g) || [];
   assert.deepEqual(calls, ["fetch(RUN + path"], "one fetch, to the service");
   assert.match(js, /if \(PATHS\.indexOf\(path\) < 0\) return Promise\.reject/, "unlisted paths are refused");
-  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish", "/collab/start", "/collab/message", "/collab/finish", "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup"], "listed paths");
+  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish", "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup", "/design/resume"], "listed paths");
   assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
   for (const f of ["live.js", "practice.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
   // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
@@ -94,25 +94,17 @@ test("the AI interview runs on the program through live.js: the code only in /se
   assert.doesNotMatch(js, /Draft: no microphone is used|This draft does not score/, "the interview preview notes are gone");
 });
 
-test("the Collaborator chat runs on the program through live.js: the code only in the /collab/start body", () => {
-  const html = read("ai-interview.html"), js = read("practice.js");
-  const posts = (js.match(/\.post\("[^"]+", [^)]*\)/g) || []).filter((p) => /"\/collab\//.test(p));
-  assert.deepEqual(posts.map((p) => p.slice(0, p.indexOf(","))).sort(), ['.post("/collab/finish"', '.post("/collab/message"', '.post("/collab/start"']);
-  assert.match(js, /L\.post\("\/collab\/start", \{ passcode: L\.code\(\), days: /);
-  assert.match(js, /L\.post\("\/collab\/message", \{ sessionId: cb\.id, text: t \}\)/, "messages carry the chat id, not the code");
-  assert.match(js, /L\.post\("\/collab\/finish", \{ sessionId: cb\.id \}\)/);
-  assert.match(html, /data-screen="cchat"/);
-  assert.match(html, /data-screen="cresults"/);
-  assert.doesNotMatch(js, /this draft has no chat to show/, "the chat preview note is gone");
-  assert.match(js, /<div class="cb-body">' \+ rich\(m\.t\) \+ "<\/div>/, "chat text goes through rich()");
-  assert.match(js, /esc0\(\(m\[2\] \|\| ""\)/, "code blocks are escaped");
+test("AC-SIM-TWO: Simulated practice offers the AI interview and System design, and nothing of the chat that was turned down", () => {
+  const html = read("ai-interview.html");
+  assert.deepEqual([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]), ["interview", "design"]);
+  for (const f of ["ai-interview.html", "practice.js", "practice.css", "interview.css", "live.js", "pages.js", "topnav.js"]) assert.doesNotMatch(read(f), /collab|cchat|cresults|["'.#]cb-/i, f);
 });
 
 test("the System design simulator runs on the program through live.js, with the drawing canvas served from this site", () => {
   const html = read("ai-interview.html"), js = read("practice.js");
   const posts = (js.match(/\.post\("[^"]+", [^)]*\)/g) || []).filter((p) => /"\/design\/(?!assignment)/.test(p));
   assert.deepEqual(posts.map((p) => p.slice(0, p.indexOf(","))).sort(), ['.post("/design/clarify"', '.post("/design/followup"', '.post("/design/resume"', '.post("/design/resume"', '.post("/design/resume"',
-    '.post("/design/scenarios"', '.post("/design/snapshot"', '.post("/design/snapshot"', '.post("/design/start"', '.post("/design/submit"'].sort());
+    '.post("/design/scenarios"', '.post("/design/scenarios"', '.post("/design/snapshot"', '.post("/design/snapshot"', '.post("/design/start"', '.post("/design/submit"'].sort());
   // save and resume: the code travels only in the body of /design/resume, never in a URL
   for (const p of posts.filter((p) => /resume/.test(p))) assert.match(p, /\{ passcode: (code|L\.code\(\)|L0\.code\(\))(?:[,\s}]|$)/, p + " carries the code in its body");
   assert.match(js, /L\.post\("\/design\/scenarios", \{ passcode: code, track: sd\.track \}\)/);

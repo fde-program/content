@@ -23,7 +23,7 @@ test("a normal week: tickets by the end of Tuesday, the pull request by Friday n
     ["tickets", "Write your tickets", "Due Tue 12/8", "Open tickets", "client-lead.html#requirements", false],
     ["pr", "Open your pull request", "Due Fri 12/11, noon", "Open it", "client-lead.html#requirements", false],
     ["interview", "AI interview", "Due Fri 12/11", "Start", "ai-interview.html", true],
-    ["design", "System design", "Due Fri 12/11", "Start", "system-design.html", true],
+    ["design", "System design", "Due Fri 12/11", "Start", "ai-interview.html?design", true],
   ]);
   const undone = work(HALF, "none");
   assert.equal(row(rows(undone, at(12, 8, 23, 59)), "tickets").state, "open");
