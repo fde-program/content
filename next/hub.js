@@ -119,8 +119,8 @@
         return '<button type="button" role="tab" class="wk-tab" id="tab-w' + wk.w + '" data-w="' + wk.w + '" aria-controls="week-' + wk.w + '" aria-selected="false" tabindex="-1"' +
           ' data-size="' + size + '"' + (now ? " data-now" : "") + (isOpen ? "" : ' data-locked title="Week ' + wk.w + ', opens soon"') + ">" +
           '<span class="tab-n">' + (isOpen ? "Week " : '<span class="sr-only">Week </span>') + wk.w + "</span>" +
-          (size === "wide" ? '<span class="tab-ticks" aria-hidden="true">' + ticks + "</span>"
-            : size === "small" && done === wk.days.length ? '<span class="tab-ok" aria-hidden="true">' + shellIcon("progress") + "</span>" : "") +
+          (isOpen && done === wk.days.length ? '<span class="tab-ok" aria-hidden="true">' + shellIcon("progress") + "</span>"
+            : size === "wide" ? '<span class="tab-ticks" aria-hidden="true">' + ticks + "</span>" : "") +
           '<span class="sr-only">, ' + (isOpen ? [ph.label || "", done + " of " + wk.days.length + " days done", now ? "this week" : ""] : ["opens soon", ph.label || ""]).filter(Boolean).map(esc).join(", ") + "</span></button>";
       }).join("");
       var n = { wide: 0, small: 0, locked: 0 };

@@ -70,7 +70,7 @@ test("AC-PROG-PAGE: what to do next leads, then this week, AI help, the certific
   assert.equal(words(page.q("#pg-next .pg-foot")), "From your weekly report, Fri, Dec 18");
   page.doc.dispatch("fde-lead-info", { detail: { name: "Dana Example" } });
   assert.equal(words(page.$("pg-week-h")), "This week with Dana");
-  assert.equal(words(page.$("pg-tix-s")), "1 of 3 done");
+  assert.equal(words(page.$("pg-tix-s")), "1 of 3 signed off, 2 sent back");
   assert.equal(page.$("pg-ai-state").textContent, "Near your limit");
 });
 
@@ -135,7 +135,7 @@ test("AC-PROG-LOAD: a failed load shows no example work and Try again, which fil
   assert.equal(reads(), before + 1, "two quick presses read once");
   assert.equal(page.$("pg-note").hidden, true);
   assert.equal(page.$("live").textContent, "Your progress is loaded.");
-  assert.equal(words(page.$("pg-tix-s")), "1 of 3 done");
+  assert.equal(words(page.$("pg-tix-s")), "1 of 3 signed off, 2 sent back");
 });
 
 test("AC-PROG-LOAD: a later read that fails keeps what the page already shows", async () => {
@@ -143,14 +143,14 @@ test("AC-PROG-LOAD: a later read that fails keeps what the page already shows", 
   page.now.progress = DOWN;
   page.doc.dispatch("fde-cloud-saved", {});
   await page.rest();
-  assert.equal(words(page.$("pg-tix-s")), "1 of 3 done");
+  assert.equal(words(page.$("pg-tix-s")), "1 of 3 signed off, 2 sent back");
   assert.equal(page.$("pg-note").hidden, true);
 });
 
 test("AC-PROG-KEEP: today's totals, six sections, tour, cloud, daily review and notes all keep a place", async () => {
   const page = await open({ days: { w01d1: "completed" } });
   assert.equal(page.doc.querySelectorAll("#pg-sp .ld-sp").length, 6);
-  assert.deepEqual(page.doc.querySelectorAll("#pg-tiles dt, #pg-tiles dd").map(words), ["Pull requests merged to main", "1 of 1 due", "Tickets done", "7 of 9 written", "AI requests", "50"]);
+  assert.deepEqual(page.doc.querySelectorAll("#pg-tiles dt, #pg-tiles dd").map(words), ["Pull requests merged to main", "1 of 1 due", "Tickets signed off", "7 of 9 reviewed", "AI requests", "50"]);
   assert.equal(words(page.$("pg-ai").querySelector("p")), "96 requests. It starts over at midnight ET. If you run out, ask your trainer.");
   assert.equal(page.q('#pg-codex-list button[data-pr="4"]').textContent, "Ask Codex");
   for (const id of ["pg-tour", "pg-cloud-btn", "pg-weeks-note", "pg-cert-note", "pg-pace"]) assert.ok(page.$(id), id);
@@ -640,7 +640,7 @@ test("AC-PROG-LOAD: an answer with no weeks is not a loaded record, and gives no
   assert.equal(words(page.$("pg-cloud")), "AWS", "what did arrive is used");
   page.now.progress = PROGRESS;
   await page.click(page.$("pg-retry"));
-  assert.equal(words(page.$("pg-tix-s")), "1 of 3 done");
+  assert.equal(words(page.$("pg-tix-s")), "1 of 3 signed off, 2 sent back");
   assert.equal(page.$("pg-note").hidden, true);
   const unmetered = await open({ progress: { ...PROGRESS, ai: { metered: false } } });
   assert.match(words(unmetered.$("pg-ai")), /isn't measured on this sign-in/);
@@ -669,7 +669,7 @@ test("AC-PROG-LOAD: Try again speaks only once the newest read is in, and an old
   await late.rest();
   slow.free();
   await late.rest();
-  assert.equal(words(late.$("pg-tix-s")), "1 of 3 done");
+  assert.equal(words(late.$("pg-tix-s")), "1 of 3 signed off, 2 sent back");
 });
 
 test("AC-PROG-PAGE: a due date shows once the cohort is known, and not for work already merged or after Week 10", async () => {

@@ -185,6 +185,12 @@ test("AC-PANEL-OVERVIEW: last week sits beside this week, from what the page alr
   assert.deepEqual(page.$$("#dk-wks a").map((a) => a.getAttribute("href")), ["https://github.com/example/fork/pull/5", "https://github.com/example/fork/pull/6"]);
 });
 
+test("AC-PANEL-OVERVIEW: ticket counts that couldn't be read say so, never None yet", async () => {
+  const page = await open({ weeks: WEEKS.map((w) => ({ ...w, tickets: { total: null, done: null, open: null } })) });
+  await page.learner(1);
+  assert.equal(page.week("This week").Tickets, "Couldn’t load");
+});
+
 test("AC-PANEL-OVERVIEW: a pull request links only to a GitHub address for the same number", async () => {
   const page = await open({ weeks: WEEKS.map((w) => (w.week === 3 ? { ...w, pr: { ...w.pr, url: "javascript:alert(1)" } } : w.week === 2 ? { ...w, pr: PULL(99, "open") } : w)) });
   await page.learner(1);
