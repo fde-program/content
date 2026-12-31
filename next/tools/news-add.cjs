@@ -311,7 +311,8 @@ function main(argv) {
   console.log(`\n${kept.length} added, ${left.length} left out, into ${touched.size} brief week(s): ${[...touched.keys()].sort().join(", ") || "none"}`);
 
   const report = arg("--report");
-  if (report) fs.writeFileSync(report, JSON.stringify({ checked: checked, in: files, added: kept.map((v) => v.id), leftOut: left, datesReached: moved }, null, 2) + "\n");
+  // Only the file names: this report is committed to a public repository, so no path off this machine goes in it.
+  if (report) fs.writeFileSync(report, JSON.stringify({ checked: checked, in: files.map((f) => path.basename(f)), added: kept.map((v) => v.id), leftOut: left, datesReached: moved }, null, 2) + "\n");
 
   if (apply && touched.size) {
     const order = after.slice().sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0));

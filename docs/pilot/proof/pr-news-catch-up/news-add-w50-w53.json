@@ -1,7 +1,7 @@
 {
   "checked": "2026-12-27",
   "in": [
-    "/private/tmp/claude-501/s/741158026118/scratchpad/news-in-patched.json"
+    "news-in-patched.json"
   ],
   "added": [
     "2026-w53-dev-51",
@@ -70,5 +70,6 @@
     "2026-w50-compliance-03",
     "2026-w50-compliance-51"
   ],
-  "leftOut": []
+  "leftOut": [],
+  "datesReached": []
 }

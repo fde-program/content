@@ -4,6 +4,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
 import { files } from "../r65/serve.mjs";
 
@@ -86,7 +87,9 @@ async function shot(name, width, theme, go) {
   return { ...facts, ...seen };
 }
 
-const report = { checked: new Date().toISOString().slice(0, 10), root: root, stories: stories.length, briefs: win.NEWS.length, lead: lead.id, views: {} };
+// The commit, not the folder: run.json is committed to a public repository.
+const rev = execFileSync("git", ["-C", root, "rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+const report = { checked: new Date().toISOString().slice(0, 10), rev: rev, stories: stories.length, briefs: win.NEWS.length, lead: lead.id, views: {} };
 
 for (const [width, theme] of VIEWS) {
   // Newest brief first, with its own lead story and six dates ahead.
