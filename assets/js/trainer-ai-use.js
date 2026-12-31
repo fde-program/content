@@ -428,7 +428,7 @@
           if (want === null) { if (at.usd != null && at.base != null && Math.abs(at.usd - at.base) > 0.004) yes = false; }
           else if (at.usd == null || Math.abs(num(at.usd) - want) > 0.004 || at.when !== a.send.when) yes = false;
         });
-        return { yes: yes, t: "Platform reads " + money0(L.platform.usd) + " and Their apps " + money0(L.apps.usd) + forWord(L.platform.when) + " now." };
+        return { yes: yes, t: "Platform reads " + money0(L.platform.usd) + " and Their apps " + money0(L.apps.usd) + " now," + (forWord(L.platform.when) || " until someone changes them") + "." };
       }
     },
     unpause: {
@@ -1034,8 +1034,9 @@
     if (!W) return;                                  // the tab is hidden; the ResizeObserver draws it when it shows
     var seen = [], named = spec.lines.some(function (l) { return !!l.name; });
     spec.lines.forEach(function (l) { l.pts.forEach(function (v) { if (v != null) seen.push(v); }); });
-    var most = Math.max.apply(null, seen.concat([0])), step = stepOf(Math.max(most, spec.mark ? spec.mark.v : 0), spec.money);
-    var top = Math.ceil((Math.max(most, spec.mark ? spec.mark.v : 0) || step) / step - 0.0001) * step;
+    var most = Math.max.apply(null, seen.concat([0])), high = Math.max(most, spec.mark ? spec.mark.v : 0);
+    var step = stepOf(high, spec.money), top = Math.ceil((high || step) / step - 0.0001) * step;
+    if (spec.mark && top - spec.mark.v < step / 2) top += step;   // the limit keeps a step of room above it for its words
     var ticks = [], v;
     for (v = 0; v <= top + step / 1000; v += step) ticks.push(v);
     var padL = 14 + 8 * Math.max.apply(null, ticks.map(function (t) { return tickWord(t, step, spec.money).length; }));

@@ -229,10 +229,10 @@ test("AC-USAGE-COST: the earlier arrow walks back where there is a record, and n
 });
 
 test("AC-USAGE-COST: every grid label is the exact value of its line", async () => {
-  for (const [spend, want] of [[1.25, ["$0", "$5", "$10"]], [0, ["$0", "$5", "$10"]]]) {
+  for (const [spend, want] of [[1.25, ["$0", "$5", "$10", "$15"]], [0, ["$0", "$5", "$10", "$15"]]]) {
     const page = await open({ people: [one(1, "Avery Example", flat(spend))] });
     page.draw(900);
-    assert.deepEqual(page.$$("#aic-platform svg .ax").map(words).filter((t) => t.startsWith("$")), want, "the limit sets the top of the grid");
+    assert.deepEqual(page.$$("#aic-platform svg .ax").map(words).filter((t) => t.startsWith("$")), want, "the grid keeps a step of room above the limit, so its words are never cut");
     assert.equal(page.$$("#aic-platform svg .ax").map(words).at(-1), "Today");
   }
   const plain = await open({ owner: false, people: [one(1, "Avery Example", flat(1.25))] });

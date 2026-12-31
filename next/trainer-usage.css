@@ -5,8 +5,9 @@
 .us-line { margin: 4px 0 20px; padding: 0 8px; }
 .us-line:empty { display: none; }
 .mk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 44px; }
-.mk-bar h2 { margin: 0; font-size: var(--t-title); }
-.mk-bar h2:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.mk-ttl { margin: 0; font-size: var(--t-title); }
+.mk-ttl:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.mk-counts { display: contents; }
 .mk-bar .icon-btn { flex: none; }
 .mk-bar .switcher { margin-left: auto; }
 .mk-now { color: var(--text-muted); font-size: var(--t-small); }
@@ -17,6 +18,7 @@
 #ai-chart { display: grid; gap: 14px; }
 .mk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .mk-two > section { min-width: 0; }
+.mk-card { background: var(--surface-1); border-radius: var(--r-panel); padding: 18px; }
 .mk-two .wl-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
 .mk-two h3 { margin: 0; font-size: var(--t-body); }
 .mk-src { margin: 2px 0 0; color: var(--text-muted); font-size: var(--t-small); }
@@ -38,7 +40,7 @@
 /* ---------- One learner's own cost, in their panel ---------- */
 .mk-lr { display: grid; gap: 12px; }
 .mk-lr .mk-bar { min-height: 0; }
-.mk-lr .mk-bar h2 { font-size: var(--t-body); }
+.mk-lr .mk-ttl { font-size: var(--t-body); }
 
 /* ---------- Your model key: one full-width card, in three columns where there is room ---------- */
 .ai-key .kp-main, .ai-key .kp-side { grid-template-columns: minmax(0, 1fr); }
