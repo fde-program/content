@@ -360,6 +360,7 @@
       if (el.hasAttribute("data-quote")) return '[data-id="' + m.getAttribute("data-id") + '"] [data-quote]';
       if (el.hasAttribute("data-react")) return '[data-id="' + m.getAttribute("data-id") + '"] .sim-acts [data-react="' + el.getAttribute("data-react") + '"]';
     }
+    if (el.hasAttribute("data-file")) return '[data-file="' + String(el.getAttribute("data-file")).replace(/["\\]/g, "\\$&") + '"]';
     if (el.id) return "#" + el.id;
     return null;
   }
@@ -372,7 +373,7 @@
   function aiMark() { return root.FDEAI && root.FDEAI.mark ? root.FDEAI.mark("AI") : null; }
   function badge(n) { return n ? h("span", { class: "sim-badge num" }, [vh(", "), String(n), vh(" unread")]) : null; }
   function lastMsg(w) { var ms = chatOf(w).filter(function (m) { return !m.note && m.sender !== "system"; }); return ms[ms.length - 1] || null; }
-  function preview(w) { var m = lastMsg(w); if (!m) return ""; return (m.sender === "learner" ? "You: " : "") + oneLine(m.body); }
+  function preview(w) { var m = lastMsg(w); if (!m) return ""; return (m.sender === "learner" ? "You: " : "") + gist(m); }
   function renderRail() { keep(rail, drawRail); }
   function drawRail() {
     sw.replaceChildren.apply(sw, [["chat", "Chat", chatUnread()], ["email", "Email", mailUnread()]].map(function (v) {
@@ -434,7 +435,7 @@
     return h("li", null, h("button", { type: "button", class: "sim-mrow", "data-t": t.key, "aria-current": cur ? "true" : null, "data-unread": un ? true : null }, [
       h("span", { class: "sim-mrow-top" }, [un ? [h("span", { class: "sim-udot", "aria-hidden": "true" }), vh("Unread. ")] : null, h("b", { text: (S.folder === "sent" ? "To " : "") + whoOf(t).name }), h("time", { class: "num", text: shortWhen(t.at) })]),
       h("span", { class: "sim-mrow-subj", text: t.subject }),
-      h("span", { class: "sim-conv-pre" }, [DRAFTS[t.key] ? [h("span", { class: "sim-draft-k", text: "Draft" }), " "] : null, (m.sender === "learner" ? "You: " : "") + oneLine(m.body)])
+      h("span", { class: "sim-conv-pre" }, [DRAFTS[t.key] ? [h("span", { class: "sim-draft-k", text: "Draft" }), " "] : null, (m.sender === "learner" ? "You: " : "") + gist(m)])
     ]));
   }
   function arrows(e, sel, scope) {
@@ -479,6 +480,16 @@
     if (out[0] && out[0].tagName === "P") out[0].insertBefore(leadIn, out[0].firstChild); else out.unshift(h("p", { class: "vh" }, leadIn));
     return out;
   }
+  /* the file a client shared with this message (client-files.js), or null */
+  function FILES() { return root.FDE_CLIENT_FILES || null; }
+  function card(m, from) { return FILES() ? FILES().card(m, from) : null; }
+  /* a message in one line; a file sent with no words goes by its title */
+  function gist(m) { var f = FILES() && FILES().of(m); return oneLine(m.body) || (f ? f.title : ""); }
+  function mailBody(m, from) {
+    var f = card(m, from), t = f ? FILES().splitSign(m.body) : null;
+    if (!f) return h("p", { class: "sim-mailmsg-b", text: m.body || "" });
+    return [t.text ? h("p", { class: "sim-mailmsg-b", text: t.text }) : null, f, t.sign ? h("p", { class: "sim-mailmsg-b", text: t.sign }) : null];
+  }
   function msgEl(m, isNew) {
     var react = REACT[m.id] || {}, other = m.sender !== "learner", q = splitQuote(m.body);
     var shown = other ? REACTS.filter(function (r) { return react[r[0]]; }).map(function (r) {
@@ -487,6 +498,7 @@
     return h("div", { class: "sim-msg", "data-id": m.id, "data-new": isNew ? true : null }, [
       q.quote ? h("blockquote", { class: "sim-quote" }, [h("b", { text: q.quote.who }), " " + q.quote.text]) : null,
       body(q.text, vh(fmt(m.at) + ": ")),
+      card(m, m.from || leadFor(weekOf(m)).name),
       shown.length ? h("div", { class: "sim-reacts" }, shown) : null,
       m.id === "pending" ? null : h("div", { class: "sim-acts", role: "group", "aria-label": "Message actions" }, [
         h("button", { type: "button", class: "sim-act", "data-quote": true, "aria-label": "Reply with a quote", title: "Reply with a quote" }, ico(I.reply)),
@@ -730,7 +742,7 @@
             var me = m.sender === "learner";
             return h("li", { class: "sim-mailmsg", "data-from": me ? "me" : "sponsor" }, [
               h("div", { class: "sim-mailmsg-h" }, [me ? meAv() : avatar(m.from ? personAv({ name: m.from }) : who, "sim-av-s"), h("p", null, [h("b", null, [me ? "You" : m.from || who.name, me ? null : aiMark()]), h("span", { text: "To " + (me ? who.name : "you") })]), h("time", { class: "num", text: fmt(m.at) })]),
-              h("p", { class: "sim-mailmsg-b", text: m.body || "" })
+              mailBody(m, m.from || who.name)
             ]);
           })),
           replyOpen ? winEl("reply", t) : null
@@ -949,6 +961,16 @@
      class day. Without it a trainer's page opens on the newest open week, then the server's answer (week 1, since a
      trainer login has no cohort date) shrinks the switcher back to Week 1 (Dec 14). */
   function weekParam(path) { return S.ask ? (path.indexOf("?") < 0 ? "?" : "&") + "week=" + S.ask : ""; }
+  /* A shared file's bytes, or null. */
+  async function bytes(path, retried) {
+    var t = run() ? await token(retried) : "";
+    if (!t) return null;
+    try {
+      var res = await root.fetch(run() + path + weekParam(path), { headers: { authorization: "Bearer " + t } });
+      if (res.status === 401 && !retried) return bytes(path, true);
+      return res.ok ? await res.blob() : null;
+    } catch (e) { return null; }
+  }
   async function call(path, payload, retried) {
     if (!run()) return { ok: false, status: 0, body: null };
     var t = await token(retried);
@@ -1024,7 +1046,7 @@
       Notify.toast({
         kind: m.channel === "email" ? "mail" : "lead",
         title: m.channel === "email" ? (m.from ? firstName(m.from) : name) + " replied by email" : name + " sent a message",
-        body: m.channel === "email" ? m.subject || "" : splitQuote(m.body).text.slice(0, 140),
+        body: m.channel === "email" ? m.subject || "" : (splitQuote(m.body).text || gist(m)).slice(0, 140),
         act: m.channel === "email" ? { label: "Open email", go: "mail:" + mailKey(m.to, m.subject) } : { label: "Open chat", go: "chat:" + weekOf(m) }
       });
     });
@@ -1656,6 +1678,7 @@
     );
     rail = $(".sim-rail", ws); sw = $(".sim-switch", ws); list = $("#sim-list"); main = $("#sim-main"); side = $("#sim-side"); live = $("#sim-live");
     wire();
+    if (FILES()) FILES().mount({ doc: D, h: h, ico: ico, say: say, read: bytes });
     if (LAY()) LAY().mount(ws, { say: say, redraw: drawSideSafe });
     Notify.init();
     var idt = typeof root.FDE_getIdentity === "function" ? root.FDE_getIdentity() : null;
