@@ -134,7 +134,7 @@ test("AC-DESK-NEEDS: one list, worst first, with the main reason on the row and 
     changes: [{ change_id: "s1", learner_id: id(2), week: 3, status: "open", summary: "Add a channel" }],
     finals: [{ id: id(1), final: { state: "open", number: 7, late: false, otherMain: 0 }, devPrs: 1 }],
   });
-  assert.equal(words(page.$(".dk-nd-h")), "6 need you");
+  assert.equal(words(page.$("#dk-nd-h")), "6 need you");
   const list = page.needs();
   assert.deepEqual(list.map((w) => w.split(" ").slice(0, 2).join(" ")), ["Taylor Trial", "Morgan Mock", "Riley Test", "Jordan Sample", "Casey Demo", "Avery Example"]);
   assert.doesNotMatch(list[0], /days behind/, "the main reason only");
@@ -169,7 +169,7 @@ test("AC-DESK-NEEDS: pressing a name opens the learner panel the roster's own na
 
 test("AC-DESK-NEEDS: nobody waiting is said in words, and unread client leads are not taken for none", async () => {
   const fine = CLASS.map((l) => ({ ...l, furthestDay: 13, lastActive: TODAY }));
-  assert.equal(words((await open({ learners: fine })).$(".dk-nd-h")), "No one needs you");
+  assert.equal(words((await open({ learners: fine })).$("#dk-nd-h")), "No one needs you");
   assert.match(words((await open({ learners: fine, fail: /leads\// })).$(".dk-nd")), /couldn’t be checked just now/);
 });
 
@@ -282,7 +282,7 @@ test("AC-DESK-NEEDS: one failed read is named, and the list never says nobody ne
     assert.ok(page.note().includes(said), page.note());
     assert.doesNotMatch(page.note(), CLEAR);
     const some = await open({ fail });
-    assert.match(words(some.$(".dk-nd-h")), /^4 need you$/);
+    assert.match(words(some.$("#dk-nd-h")), /^4 need you$/);
     assert.ok(some.note().includes(said), "said beside the people it did find");
   }
 });
@@ -305,7 +305,7 @@ test("AC-DESK-NEEDS: while a read is running the list says it is still checking"
     assert.doesNotMatch(page.note(), /Still checking/);
   }
   const g = gate(), some = await open({ hold: g.promise, holdOnly: /leads/ });
-  assert.equal(words(some.$(".dk-nd-h")), "4 need you");
+  assert.equal(words(some.$("#dk-nd-h")), "4 need you");
   assert.match(some.note(), /Still checking/);
   g.free();
 });
@@ -581,13 +581,32 @@ test("AC-DESK-FILTER: pressing outside closes it, pressing inside doesn't", asyn
   assert.equal(page.$("#ov-flt").getAttribute("aria-expanded"), "false");
 });
 
+test("AC-ROSTER-NEED: a long list comes in pages, with no request, and a new cohort starts on the first one", async () => {
+  const late = Array.from({ length: 9 }, (_, i) => one(i, "Late Learner " + (i + 1), 2, { lastActive: "2026-12-10" }));
+  const page = await open({ cohorts: [COHORT_A, COHORT_B], learners: late.concat(one(12, "Robin Stub", 2, { cohort: "C-B" })) });
+  await page.set("#dk-cohort", "C-A");
+  assert.equal(words(page.$("#dk-nd-h")), "9 need you");
+  assert.equal(words(page.$(".dk-nd .pg")), "1 to 8 of 9");
+  const first = page.needs(), asked = page.requests.length;
+  await page.click('.dk-nd [data-pg="1"]');
+  assert.equal(words(page.$(".dk-nd .pg")), "9 to 9 of 9");
+  assert.equal(new Set([...first, ...page.needs()]).size, 9, "every learner is on one page, once");
+  page.focused('.dk-nd [data-pg="1"]', "the focus stays on the button");
+  assert.equal(page.requests.length, asked);
+  await page.click(".dk-nd [data-open]");
+  assert.ok(page.$("#dk-learner").hasAttribute("open"), "a name on a later page still opens its learner");
+  await page.shut();
+  await page.set("#dk-cohort", "__all");
+  assert.match(words(page.$(".dk-nd .pg")), /^1 to 8 of/);
+});
+
 // Dec 28: the list had 44px rows on a mouse and the chart a fixed height, so half the top row was blank.
-test("AC-ROSTER-NEED: the top row is only as tall as its content, and a long list scrolls inside it", () => {
+test("AC-ROSTER-NEED: the top row is only as tall as its content, and a long list comes in pages", () => {
   const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/trainer.css"), "utf8");
   const rule = (name) => (css.match(new RegExp("^ *" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " \\{([^}]*)\\}", "m")) || [])[1] || "";
   assert.match(rule(".dk-nd-r"), /min-height: 28px;/, "list rows sit close on a mouse");
   assert.match(css, /@media \(pointer: coarse\) \{ \.dk-nd-r \{ min-height: 44px; \}/, "and stay finger sized on touch");
   assert.match(rule(".dk-boards > .dk-bd-scroll"), /display: grid;/);
   assert.doesNotMatch(rule(".dk-boards > .dk-bd-scroll"), /height/, "the chart has no height of its own");
-  assert.match(css, /\.dk-nd:has\(\.dk-nd-r:nth-child\(10\)\) \.dk-nd-in \{ position: absolute; inset: 0; \}/, "past nine, the list scrolls instead of stretching the chart");
+  assert.doesNotMatch(css, /\.dk-nd[^{]*\{[^}]*(overflow-y|position: sticky)/, "a long list has pages, so nothing scrolls inside the block");
 });
