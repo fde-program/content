@@ -1,0 +1,54 @@
+{
+  "checked": "2026-12-31",
+  "rev": "ddec1d9d",
+  "stories": 140,
+  "briefs": 9,
+  "lead": "2027-w01-dev-05",
+  "views": {
+    "1280-light": {
+      "cards": 6,
+      "span": "Brief of Dec 28 to Jan 3",
+      "dates": 6,
+      "showAll": [
+        6,
+        9
+      ],
+      "sourceLinks": 4,
+      "searchHits": 6
+    },
+    "1280-dark": {
+      "cards": 6,
+      "span": "Brief of Dec 28 to Jan 3",
+      "dates": 6,
+      "showAll": [
+        6,
+        9
+      ],
+      "sourceLinks": 4,
+      "searchHits": 6
+    },
+    "390-light": {
+      "cards": 6,
+      "span": "Brief of Dec 28 to Jan 3",
+      "dates": 6,
+      "showAll": [
+        6,
+        9
+      ],
+      "sourceLinks": 4,
+      "searchHits": 6
+    },
+    "390-dark": {
+      "cards": 6,
+      "span": "Brief of Dec 28 to Jan 3",
+      "dates": 6,
+      "showAll": [
+        6,
+        9
+      ],
+      "sourceLinks": 4,
+      "searchHits": 6
+    }
+  },
+  "problems": []
+}

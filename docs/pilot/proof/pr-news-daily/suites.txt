@@ -1,0 +1,26 @@
+# branch claude/news-daily at bf715e70
+### node --test --test-shard=1/3 tests/*.test.cjs
+ℹ tests 697
+ℹ pass 697
+ℹ fail 0
+ℹ skipped 0
+### node --test --test-shard=2/3 tests/*.test.cjs
+ℹ tests 751
+ℹ pass 751
+ℹ fail 0
+ℹ skipped 0
+### node --test --test-shard=3/3 tests/*.test.cjs
+ℹ tests 736
+ℹ pass 735
+ℹ fail 0
+ℹ skipped 1
+### python3 -m unittest discover -s tests
+----------------------------------------------------------------------
+Ran 198 tests in 48.616s
+
+OK (skipped=1)
+### node tools/lint/run.cjs
+ok   eslint: 32 problems, all in the baseline: yes
+ok   stylelint: 47 problems, all in the baseline: yes
+ok   html-validate: 0 problems, all in the baseline: yes
+ok   retired: 0 old files or styles came back

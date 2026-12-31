@@ -1,0 +1,89 @@
+not for the page  2026-12-25-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-24-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-24-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-24-daily-03: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-23-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-23-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-22-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-22-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-22-daily-03: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-21-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-21-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-20-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-19-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-19-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-19-daily-03: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-18-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-18-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-17-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-17-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-16-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-16-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-15-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-14-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-12-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-12-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-10-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-08-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-08-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-05-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-04-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-04-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-03-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-02-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-12-01-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-11-28-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-11-25-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-11-25-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-11-24-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-11-23-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-11-21-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-11-19-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-11-18-daily-01: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+not for the page  2026-11-18-daily-02: its id is not one the page can link to; no lesson link is written for it yet; no short words are written for it yet
+
+20 stories in 3 brief week(s) written to weeks.json; 43 left in the feed.
+left out  2027-w01-dev-05
+            already in next/news-data.js
+left out  2027-w01-dev-06
+            already in next/news-data.js
+left out  2027-w01-practice-03
+            already in next/news-data.js
+left out  2027-w01-compliance-03
+            already in next/news-data.js
+left out  2027-w01-dev-03
+            already in next/news-data.js
+left out  2027-w01-dev-04
+            held back in next/news-held.json: its point is that npm has no fixed version, but npm now serves 1.2.30 and no source says whether that fixes it
+left out  2027-w01-practice-02
+            already in next/news-data.js
+left out  2027-w01-compliance-02
+            already in next/news-data.js
+left out  2027-w01-dev-01
+            already in next/news-data.js
+left out  2027-w01-dev-02
+            already in next/news-data.js
+left out  2027-w01-practice-01
+            already in next/news-data.js
+left out  2027-w01-compliance-01
+            held back in next/news-held.json: all three of its sources refuse an automated read, so not one of its claims could be checked
+left out  2026-w53-dev-01
+            already in next/news-data.js
+left out  2026-w53-practice-03
+            already in next/news-data.js
+left out  2026-w53-practice-04
+            already in next/news-data.js
+left out  2026-w53-practice-05
+            already in next/news-data.js
+left out  2026-w53-practice-01
+            already in next/news-data.js
+left out  2026-w53-practice-02
+            already in next/news-data.js
+left out  2026-w53-compliance-01
+            already in next/news-data.js
+left out  2026-w51-compliance-01
+            already in next/news-data.js
+
+0 added, 20 left out, into 0 brief week(s): none
+
+Nothing new in today's feed that the page can carry. No commit, no pull request.
