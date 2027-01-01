@@ -53,8 +53,8 @@ const SHARED = ["data.js", "pages.js", "shell.js", "ask.js", "news-rules.js", "n
 const data = (weeks) => (weeks ? { "news-data.js": "window.NEWS=" + inScript(weeks) } : {});
 const front = ({ weeks, ...o } = {}) => openPage("next/news.html", { run: [...SHARED, "news-data.js", "news.js"], now: NOW, files: data(weeks), ...o });
 const detail = (id, { weeks, ...o } = {}) => openPage("next/news-story.html", { run: [...SHARED, "news-data.js", "news-story.js"], now: NOW, hash: id ? "#" + id : "", files: data(weeks), ...o });
-// The same page with its one Ask switch off (body[data-no-ask]), as it is once Ask can hold a real conversation there.
-const asking = (id, { weeks, ...o } = {}) => detail(id, { ...o, files: { ...data(weeks), "news-story.html": readRepo("next/news-story.html").replace(" data-no-ask>", ">") } });
+// The same page with its one Ask switch on (body[data-no-ask]), which hides Ask there.
+const quiet = (id, { weeks, ...o } = {}) => detail(id, { ...o, files: { ...data(weeks), "news-story.html": readRepo("next/news-story.html").replace(" data-ask-inline>", " data-ask-inline data-no-ask>") } });
 const storyIds = (page, q) => page.doc.querySelectorAll(q).map((a) => a.getAttribute("href").split("#")[1]);
 
 /* ---------- rules ---------- */
@@ -392,14 +392,15 @@ test("markup in any field of a story shows as words, on both pages and in Ask", 
   const bad = story("a", { badge: "act_now", headline: x, summary: x + ". " + x, tags: [x], dates: [{ date: d, label: x }, { date: x, label: x }], sources: [{ org: x, title: x, kind: x, url: "https:" + '//a.example/"><img>' }], flags: [x], links: [link(1, 1, { label: x, t: x, why: x }), { ...link(1, 1), id: x, w: x, d: x }],
     lines: { head: x, why: x, act: x, pic: { kind: "word", words: [x] }, road: { from: small, old: small, now: small, to: [small, small] }, steps: [d, "2026-12-21"].map((date) => ({ date, title: x, say: x, shut: true, tag: small })) } });
   const plain = { ...bad, id: "b", lines: undefined, superseded: "a" }, weeks = [week([bad, plain])];
-  for (const page of [await front({ weeks }), await asking("a", { weeks }), await asking("b", { weeks })]) {
+  for (const page of [await front({ weeks }), await detail("a", { weeks }), await detail("b", { weeks })]) {
     page.window.FDE_ASK.open("What should I act on this week?");
+    assert.equal(page.requests.length, 0, "signed out, nothing is sent");
     await page.wait(5000);
     assert.equal(page.doc.querySelectorAll("main img").length, 0);
     assert.doesNotMatch(words(page.doc.querySelector("main")), /undefined|NaN/);
     assert.equal(page.doc.querySelectorAll("[onerror]").length, 0);
     if (page.doc.querySelector("h1").classList.contains("is-short")) assert.equal(page.doc.querySelectorAll(".ns-pic .nr").length, 2, "the road is drawn, with the markup in it");
-    assert.doesNotMatch(page.window.FDE_ASK_HOOK("what should I act on"), /<img/);
+    assert.equal(page.doc.querySelectorAll(".ask-panel img").length, 0);
   }
   for (const [kind, w] of Object.entries(GOOD)) {
     const swap = (v) => (Array.isArray(v) ? v.map(swap) : typeof v === "string" ? "<i>&" : v);
@@ -724,17 +725,17 @@ test("the Ask buttons open the panel with the question written and send nothing"
     assert.deepEqual(page.requests, []);
   };
   await asked(await front({ identity: LEARNER }), "#nw-ask");
-  await asked(await asking("2026-w49-dev-01", { identity: LEARNER }), ".ns-q");
+  await asked(await detail("2026-w49-dev-01", { identity: LEARNER }), ".ns-q");
 });
 
-test("AC-NEWS-NOASK: a story's page has no Ask box, no Ask button and no way to a written-in-advance reply, on one switch", async () => {
-  const page = await detail("2026-w49-dev-01", { identity: LEARNER }), { doc } = page;
+test("AC-NEWS-ASK: every story's page has the real Ask, and one switch hides it", async () => {
+  for (const { id } of ALL) assert.equal((await detail(id, { identity: LEARNER })).doc.querySelectorAll(".ns-ask form").length, 1, id);
+  assert.doesNotMatch(readRepo("next/news-story.html"), /data-no-ask/);
+  const page = await quiet("2026-w49-dev-01", { identity: LEARNER }), { doc } = page;
   await page.wait(5000);
   assert.equal(doc.querySelectorAll(".ns-ask, .ns-q, [data-ask-open], .ask-fab, #ask-panel").length, 0);
   assert.equal(page.window.FDE_ASK, undefined, "Ask itself is not loaded");
   assert.deepEqual(doc.querySelectorAll(".ns-side h2").map(words), ["Why it matters", "Do now"]);
-  assert.equal((readRepo("next/news-story.html").match(/data-no-ask/g) || []).length, 1);
-  assert.equal((await asking("2026-w49-dev-01", { identity: LEARNER })).doc.querySelectorAll(".ns-ask form").length, 1, "taking the switch away brings the box back");
 });
 
 test("AC-NEWS-DETAIL: the full detail is three columns: the story, its dates, its source", async () => {
@@ -748,7 +749,7 @@ test("AC-NEWS-DETAIL: the full detail is three columns: the story, its dates, it
 });
 
 test("a typed question is asked about this story, and only once it is sent", async () => {
-  const page = await asking("2026-w49-dev-02", { identity: LEARNER }), { doc } = page, form = doc.querySelector(".ns-ask form"), field = form.querySelector("input");
+  const page = await detail("2026-w49-dev-02", { identity: LEARNER }), { doc } = page, form = doc.querySelector(".ns-ask form"), field = form.querySelector("input");
   form.dispatch("submit", { preventDefault() {} });
   assert.equal(doc.querySelectorAll(".ask-me").length, 0, "an empty box asks nothing");
   field.value = "Is it on Bedrock too?";
@@ -756,9 +757,8 @@ test("a typed question is asked about this story, and only once it is sent", asy
   await page.wait(5000);
   const log = words(doc.querySelector(".ask-log"));
   assert.ok(log.includes("Is it on Bedrock too?"));
-  assert.ok(log.includes(ALL.find((s) => s.id === "2026-w49-dev-02").headline), "the answer is about this story");
-  assert.deepEqual(page.requests, []);
-  assert.doesNotMatch(readRepo("next/news.html") + readRepo("next/news-story.html"), /name="fde-day"/, "the pages never use the paid tutor");
+  assert.equal(page.window.FDE_ASK_STORY, "2026-w49-dev-02", "the question goes out with this story's id");
+  assert.doesNotMatch(readRepo("next/news-ask.js") + readRepo("next/ask.js"), /[Dd]raft(?:ed)? repl/, "no made-up answers");
 });
 
 test("on a story that isn't there, Ask knows how many briefs the page really holds", async () => {
