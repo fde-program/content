@@ -37,8 +37,13 @@
   function suggestions() {
     var last = picked() === null ? "Where do I go next?" : "What\u2019s going on this week?";
     if (ctx.questions) return ctx.questions.concat([last]);
-    if ((ctx.kind === "day" || ctx.kind === "hub") && ctx.delivers[0]) return ["Explain " + ctx.delivers[0] + " with an example", last];
+    if ((ctx.kind === "day" || ctx.kind === "hub") && ctx.delivers[0]) return [aboutFirst(ctx.delivers[0]), last];
     return ["What is this page for?", last];
+  }
+
+  // A day lists its chapter titles ("Read the bill") or its topics ("caching"). A title only reads well in quotes.
+  function aboutFirst(t) {
+    return /^[A-Z][a-z\u2019'-]* /.test(t) ? "What is \u201c" + t + "\u201d about?" : "Explain " + t + " with an example";
   }
 
   /* ---------- markup ---------- */
@@ -60,8 +65,8 @@
     '<p class="ask-on"><span class="ask-dot" aria-hidden="true"></span>On this page: ' + esc(ctx.page) + '</p></div>' +
     '<button type="button" class="icon-btn ask-close" aria-label="Close Ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>' +
     '<details class="ask-ctx"><summary>What Ask knows here</summary><div class="ask-ctx-body"></div></details>' +
-    '<div class="ask-log" role="log" aria-live="polite" aria-label="Conversation"></div>' +
-    '<ul class="sugg-list ask-sugg"></ul>' +
+    '<div class="ask-body"><div class="ask-log" role="log" aria-live="polite" aria-label="Conversation"></div>' +
+    '<ul class="sugg-list ask-sugg"></ul></div>' +
     '<form class="ask-form"><label class="sr-only" for="ask-input">Your question</label>' +
     '<textarea id="ask-input" rows="1" placeholder="Ask about this page"></textarea>' +
     '<button type="submit" class="btn btn-primary ask-send">Send</button></form>' +
@@ -70,7 +75,7 @@
   document.body.appendChild(fab);
   document.body.appendChild(panel);
 
-  var log = panel.querySelector(".ask-log"), input = panel.querySelector("#ask-input");
+  var body = panel.querySelector(".ask-body"), log = panel.querySelector(".ask-log"), input = panel.querySelector("#ask-input");
   var sugg = panel.querySelector(".ask-sugg"), ctxBody = panel.querySelector(".ask-ctx-body");
 
   /* What Ask knows: the page, and on every page the open lessons and where things are. Nothing about the learner. */
@@ -90,7 +95,7 @@
   }
   function show(el) {
     log.appendChild(el);
-    log.scrollTop = log.scrollHeight;
+    body.scrollTop = body.scrollHeight;
   }
   function add(html) {
     var el = message("bot");
@@ -195,7 +200,7 @@
     var at = where(), key = sidKey(at, i), sid = saved(key);
     busy = true;
     var wait = document.createElement("div"); wait.className = "ask-msg ask-bot ask-wait"; wait.innerHTML = "<p>Thinking\u2026</p>";
-    log.appendChild(wait); log.scrollTop = log.scrollHeight;
+    log.appendChild(wait); body.scrollTop = body.scrollHeight;
     function end() { busy = false; if (wait.parentNode) wait.parentNode.removeChild(wait); }
     // The first question starts the conversation itself, so it is one trip.
     post("/reading/message", sid ? { sessionId: sid, text: q } : Object.assign({ passcode: i.code, page: at.page, story: at.story, text: q }, at.week ? { week: at.week } : {}, picked() ? { cohort: picked() } : {})).then(function (d) {

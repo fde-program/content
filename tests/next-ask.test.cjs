@@ -14,7 +14,7 @@ const SITE = "https://fde-program.github.io/content/";
 function store() { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
 
-function open(file, { day = "", week = 0, signedIn = true, code = "SYNTHETIC", script = true, story = "", hash = "", answers = [], session = store(), role = "learner" } = {}) {
+function open(file, { day = "", week = 0, signedIn = true, code = "SYNTHETIC", script = true, story = "", hash = "", answers = [], session = store(), role = "learner", context = {} } = {}) {
   const doc = new Document("<html><head>" + (day ? '<meta name="fde-day" content="' + day + '">' : "") + "<title>Page | FDE</title></head><body></body></html>");
   doc.readyState = "complete";
   if (week) doc.body.setAttribute("data-ask-week", String(week));
@@ -26,7 +26,7 @@ function open(file, { day = "", week = 0, signedIn = true, code = "SYNTHETIC", s
     const next = answers.shift();
     return next instanceof Error || !next ? Promise.reject(next || new Error("offline")) : Promise.resolve({ ok: !next.error, json: () => Promise.resolve(next) });
   };
-  const win = { document: doc, location: { pathname: "/content/next/" + file, hash }, localStorage: store(), sessionStorage: session, FDE: {}, FDE_RUN_URL: "https://run.example", FDE_ASK_STORY: story,
+  const win = { document: doc, location: { pathname: "/content/next/" + file, hash }, localStorage: store(), sessionStorage: session, FDE: {}, ASK_CONTEXT: context, FDE_RUN_URL: "https://run.example", FDE_ASK_STORY: story,
     FDE_getIdentity: () => (signedIn ? { code, role } : null), fetch, setTimeout, clearTimeout, addEventListener() {},
     matchMedia: () => ({ matches: true, addEventListener() {} }), requestAnimationFrame: (f) => f() };
   if (!script) { delete win.FDE_getIdentity; if (signedIn) win.localStorage.setItem("fde_identity", '{"code":"SYNTHETIC","role":"learner"}'); }
@@ -186,4 +186,19 @@ test("AC-ASK-8: the files the assistant reads stay plain data, one assignment th
   assert.doesNotMatch(read("open-weeks.js").replace(/\/\*[\s\S]*?\*\//g, "").split("window.FDE_LEAD_PAGE")[0], /=>|function|new /, "open-weeks.js lists its rules as data, before any code");
   const pages = JSON.parse(value("pages.js", "PAGES").replace(/([{,]\s*)(file|group|title|need|when|purpose):(?=\s*")/g, '$1"$2":'));
   assert.ok(pages.length > 30 && pages.every((p) => p.file && p.title && p.purpose));
+});
+
+test("AC-ASK-16: a suggestion about a chapter reads as a sentence, and one about a topic keeps its wording", () => {
+  const first = (key, heading) => open(key + ".html", { context: { [key]: { kind: "day", page: "Day", delivers: [heading] } } }).doc.querySelector(".sugg").textContent;
+  assert.equal(first("w01d1v2", "The week\u2019s tech, on one practice client"), "What is \u201cThe week\u2019s tech, on one practice client\u201d about?");
+  assert.equal(first("w01d4", "caching"), "Explain caching with an example");
+});
+
+test("AC-ASK-17: the messages and suggestions scroll together, and the question box stays outside what scrolls", () => {
+  const p = open("news.html");
+  const body = p.doc.querySelector(".ask-body");
+  assert.ok(body, "one scrolling middle");
+  assert.ok(body.querySelector(".ask-log") && body.querySelector(".ask-sugg"));
+  assert.equal(body.querySelector(".ask-form"), null);
+  assert.equal(body.querySelector(".ask-log .ask-sugg"), null, "suggestions aren't read out as part of the conversation");
 });
