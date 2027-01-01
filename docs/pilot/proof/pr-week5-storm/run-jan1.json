@@ -1,0 +1,448 @@
+{
+ "ok": true,
+ "note": "January 1, real Chrome, with the one line that opens Week 5 in next/open-weeks.js and real videos. Made-up logins, no request left this computer except for the videos.",
+ "pages": [
+  {
+   "name": "client-lead-desktop-light-2480",
+   "locked": false,
+   "h1": "Client workspace",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "client-lead-phone-light-2480",
+   "locked": false,
+   "h1": "Client workspace",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "index-desktop-light-2480",
+   "locked": false,
+   "h1": "Curriculum",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 5,
+   "errs": []
+  },
+  {
+   "name": "index-desktop-light-2512",
+   "locked": false,
+   "h1": "Curriculum",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "w05d1-desktop-dark-2480",
+   "locked": false,
+   "h1": "What hangs together, and who needs to know",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d1-desktop-light-2480",
+   "locked": false,
+   "h1": "What hangs together, and who needs to know",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "video": {
+    "moved": 3,
+    "length": 273,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d1-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  },
+  {
+   "name": "w05d1-desktop-light-2512",
+   "locked": true,
+   "h1": "Week 5 opens soon",
+   "note": false,
+   "over": 0,
+   "broken": 0,
+   "soon": [
+    "Week 5 opens soon"
+   ],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "w05d1-desktop-light-3001",
+   "locked": false,
+   "h1": "What hangs together, and who needs to know",
+   "note": false,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d1-desktop-light-trainer",
+   "locked": false,
+   "h1": "What hangs together, and who needs to know",
+   "note": false,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d1-phone-dark-2480",
+   "locked": false,
+   "h1": "What hangs together, and who needs to know",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d1-phone-light-2480",
+   "locked": false,
+   "h1": "What hangs together, and who needs to know",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "video": {
+    "moved": 3,
+    "length": 273,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d1-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  },
+  {
+   "name": "w05d1-phone-light-2512",
+   "locked": true,
+   "h1": "Week 5 opens soon",
+   "note": false,
+   "over": 0,
+   "broken": 0,
+   "soon": [
+    "Week 5 opens soon"
+   ],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "w05d2-desktop-dark-2480",
+   "locked": false,
+   "h1": "Model it, then load it twice",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d2-desktop-light-2480",
+   "locked": false,
+   "h1": "Model it, then load it twice",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "video": {
+    "moved": 3,
+    "length": 264,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d2-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  },
+  {
+   "name": "w05d2-desktop-light-2512",
+   "locked": true,
+   "h1": "Week 5 opens soon",
+   "note": false,
+   "over": 0,
+   "broken": 0,
+   "soon": [
+    "Week 5 opens soon"
+   ],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "w05d2-phone-dark-2480",
+   "locked": false,
+   "h1": "Model it, then load it twice",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d2-phone-light-2480",
+   "locked": false,
+   "h1": "Model it, then load it twice",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "video": {
+    "moved": 3,
+    "length": 264,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d2-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  },
+  {
+   "name": "w05d3-desktop-dark-2480",
+   "locked": false,
+   "h1": "Follow every branch, and know where each one ends",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d3-desktop-light-2480",
+   "locked": false,
+   "h1": "Follow every branch, and know where each one ends",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "video": {
+    "moved": 3,
+    "length": 280,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d3-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  },
+  {
+   "name": "w05d3-desktop-light-2512",
+   "locked": true,
+   "h1": "Week 5 opens soon",
+   "note": false,
+   "over": 0,
+   "broken": 0,
+   "soon": [
+    "Week 5 opens soon"
+   ],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "w05d3-phone-dark-2480",
+   "locked": false,
+   "h1": "Follow every branch, and know where each one ends",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d3-phone-light-2480",
+   "locked": false,
+   "h1": "Follow every branch, and know where each one ends",
+   "note": true,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "video": {
+    "moved": 3,
+    "length": 280,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d3-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  },
+  {
+   "name": "w05d4-desktop-dark-2480",
+   "locked": false,
+   "h1": "What\u2019s allowed, what we did before, and an agent that asks",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d4-desktop-light-2480",
+   "locked": false,
+   "h1": "What\u2019s allowed, what we did before, and an agent that asks",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "video": {
+    "moved": 3,
+    "length": 231,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d4-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  },
+  {
+   "name": "w05d4-desktop-light-2512",
+   "locked": true,
+   "h1": "Week 5 opens soon",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [
+    "Week 5 opens soon"
+   ],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "w05d4-phone-dark-2480",
+   "locked": false,
+   "h1": "What\u2019s allowed, what we did before, and an agent that asks",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "errs": []
+  },
+  {
+   "name": "w05d4-phone-light-2480",
+   "locked": false,
+   "h1": "What\u2019s allowed, what we did before, and an agent that asks",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 1,
+   "video": {
+    "moved": 3,
+    "length": 231,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d4-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  },
+  {
+   "name": "w05d5-desktop-dark-2480",
+   "locked": false,
+   "h1": "Prove it, defend it, close it out",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "w05d5-desktop-light-2480",
+   "locked": false,
+   "h1": "Prove it, defend it, close it out",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 0,
+   "video": {
+    "moved": 3,
+    "length": 236,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d5-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  },
+  {
+   "name": "w05d5-desktop-light-2512",
+   "locked": true,
+   "h1": "Week 5 opens soon",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "w05d5-phone-dark-2480",
+   "locked": false,
+   "h1": "Prove it, defend it, close it out",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 0,
+   "errs": []
+  },
+  {
+   "name": "w05d5-phone-light-2480",
+   "locked": false,
+   "h1": "Prove it, defend it, close it out",
+   "note": null,
+   "over": 0,
+   "broken": 0,
+   "soon": [],
+   "w5links": 0,
+   "video": {
+    "moved": 3,
+    "length": 236,
+    "w": 1920,
+    "err": null,
+    "src": "fde-w05d5-lesson-dec31.mp4",
+    "inView": true
+   },
+   "errs": []
+  }
+ ]
+}
