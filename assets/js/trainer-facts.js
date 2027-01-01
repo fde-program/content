@@ -35,6 +35,17 @@
       return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
     } catch (e) { return new Date(ms).toISOString().slice(0, 16).replace("T", " "); }
   }
+  // The same with its date, for what may be read weeks later.
+  function dated(ms) {
+    if (!ms) return "";
+    try {
+      return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(ms)).replace(/\s/g, "\u00a0");
+    } catch (e) { return new Date(ms).toISOString().slice(0, 16).replace("T", " "); }
+  }
+  function initials(name) {
+    var a = String(name || "").trim().split(/\s+/).filter(Boolean);
+    return a.length ? (a[0].charAt(0) + (a.length > 1 ? a[a.length - 1].charAt(0) : "")).toUpperCase() : "?";
+  }
   function safeUrl(u) { u = String(u || ""); return /^https:\/\//.test(u) ? u : ""; }
 
   function ofCohort(all) {
@@ -43,6 +54,10 @@
   }
   function cohortFacts() { return ofCohort((S.data && S.data.facts) || []); }
   function byId(id) { var a = (S.data && S.data.facts) || []; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+  // Ticket decisions a trainer made, newest first, as the service sends them.
+  function settled() { return ofCohort((S.data && S.data.settled) || []); }
+  function settledById(id) { return settled().filter(function (c) { return c.id === id; })[0] || null; }
+  function decidedBy(c) { return "Decided by " + (c.by === "You" ? "you" : !c.by || c.by === "A trainer" ? "a trainer" : c.by) + ", " + dated(c.decidedAt); }
   function askerNames(f) { return uniq((f.askers || []).map(function (a) { return a.learner; })); }
   function givers(f) { return uniq((f.askers || []).map(function (a) { return a.from; })); }
   function chip(f) { var s = STATUS[f.status] || STATUS.assumed; return '<span class="wst" ' + s.a + ">" + s.w + "</span>"; }
@@ -92,14 +107,15 @@
       return '<li><a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title || x.url) + "</a>" + (x.quote ? "<q>" + esc(x.quote) + "</q>" : "") + "</li>";
     }).join("") + "</ul>";
   }
-  function talkHTML(c, name) {
+  function talkHTML(c, name, time) {
+    time = time || when;
     if (!c) return '<p class="muted">Loading…</p>';
     if (c.err) return '<p class="tr-err" role="alert">' + esc(c.err) + "</p>";
-    var msgs = (c.before || []).concat(c.reply ? [c.reply] : []);
+    var msgs = (c.before || []).concat(c.reply ? [c.reply] : [], c.sent ? [c.sent] : []);
     if (!msgs.length) return '<p class="wa-empty">The message is no longer on file.</p>';
     return '<ul class="wa-talk">' + msgs.map(function (m) {
       var me = m.from === "learner", who = me ? name || "Learner" : m.who || "Client";
-      return "<li" + (me ? " data-me" : "") + '><p class="wa-by"><b>' + esc(who) + "</b> " + (m.channel === "email" ? "by email" : "in chat") + ", " + esc(when(m.at)) + "</p>" +
+      return "<li" + (me ? " data-me" : "") + '><p class="wa-by"><b>' + esc(who) + "</b> " + (m.channel === "email" ? "by email" : "in chat") + ", " + esc(time(m.at)) + "</p>" +
         (m.subject ? '<p class="wa-subject">' + esc(m.subject) + "</p>" : "") +
         '<p class="wa-said">' + esc(m.body) + (m.cut ? "…" : "") + "</p></li>";
     }).join("") + "</ul>";
@@ -113,6 +129,26 @@
       (settled ? "<h3>How it was settled</h3><p>" + (why(f) ? esc(why(f)) + "<br>" : "") + "Tier " + esc(tierWords(f)) + ".<br>" + esc(followUp(f)) + ".</p>" : "") +
       "<h3>Sources</h3>" + sourcesHTML(f) +
       ((f.events || []).length ? '<h3>History</h3><ul class="wa-hist">' + f.events.map(function (e) { return "<li>" + esc(when(e.at)) + ", " + esc(histLine(e)) + "</li>"; }).join("") + "</ul>" : "");
+  }
+  /* The side panel of a settled ticket decision. Nothing in it can be pressed: a decision has no undo. */
+  function settledTalk(c) {
+    var t = S.convo["done:" + c.id];
+    return talkHTML(t, c.learner, dated) + (t && !t.err && c.emailed && !t.sent ? '<p class="wa-empty">The email that was sent is no longer on file.</p>' : "");
+  }
+  function settledHTML(c) {
+    var links = (c.links || []).filter(function (l) { return safeUrl(l.url); });
+    return '<p class="muted">Only trainers see this.</p>' +
+      "<h3>What was chosen</h3><p><b>" + esc(c.chose || "The choice wasn’t saved.") + "</b></p>" + (c.did ? "<p>" + esc(c.did) + "</p>" : "") + '<p class="muted">' + esc(decidedBy(c)) + "</p>" +
+      "<h3>The question</h3><p>" + esc(c.why) + "</p>" + twoHTML(c) +
+      (c.details || []).map(function (d) { return "<h3>" + esc(d.label) + "</h3>" + (d.text ? "<p>" + esc(d.text) + "</p>" : '<p class="dc-none">' + esc(d.missing || "Not saved.") + "</p>"); }).join("") +
+      "<h3>The emails</h3><div data-fa-talk>" + settledTalk(c) + "</div>" +
+      (links.length ? '<h3>Links</h3><ul class="dc-links">' + links.map(function (l) { return '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label) + "</a></li>"; }).join("") + "</ul>" : "");
+  }
+  function settledRow(c) {
+    return '<li class="wa-row" data-status="ticket"' + openAttr(c) + '><h3 class="wa-topic">' + esc(c.title) + "</h3>" +
+      '<p class="wa-val">' + esc(c.chose || "The choice wasn’t saved.") + '</p><span class="wst">Ticket</span>' +
+      '<p class="wa-who">' + esc(c.learner + ", " + c.ticket) + " <span>" + esc(decidedBy(c)) + "</span></p>" +
+      '<button type="button" class="linkish wa-conv" data-fa-convo="' + esc(c.id) + '" aria-expanded="' + (S.open === c.id) + '" aria-controls="fa-sheet">Show details<span class="sr-only">: ' + esc(c.title) + "</span></button></li>";
   }
   function convoBtn(f) {
     var n = askerNames(f).length, open = S.open === f.id;
@@ -228,16 +264,17 @@
     var need = needCards(), part = S.data.cardsFailed;
     var rest = facts.filter(function (f) { return !f.needsCall; });
     setTabCount(need.length);
-    var counts = { all: rest.length, confirmed: 0, official: 0, removed: 0 };
+    var done = settled(), counts = { all: rest.length + done.length, ticket: done.length, confirmed: 0, official: 0, removed: 0 };
     rest.forEach(function (f) { if (counts[f.status] != null) counts[f.status]++; });
     var order = { official: 0, confirmed: 1, assumed: 2, removed: 3 };
     var shown = rest.filter(function (f) { return S.filter === "all" || f.status === S.filter; })
       .sort(function (a, b) { return (order[a.status] || 0) - (order[b.status] || 0) || (b.updatedAt || 0) - (a.updatedAt || 0); });
-    var F = [["all", "All"], ["confirmed", "Confirmed"], ["official", "Official"], ["removed", "Removed"]];
+    var lines = (S.filter === "all" || S.filter === "ticket" ? done.map(settledRow) : []).concat(shown.map(row));
+    var F = [["all", "All"]].concat(done.length || S.filter === "ticket" ? [["ticket", "Tickets"]] : [], [["confirmed", "Confirmed"], ["official", "Official"], ["removed", "Removed"]]);
     box.innerHTML = runLine() +
       '<section class="wa-sec" aria-labelledby="fa-need-h">' +
         '<h2 class="sec-h" id="fa-need-h" tabindex="-1">Needs your call <span class="muted num">' + (need.length || "") + "</span></h2>" +
-        (part ? '<p class="tr-err" role="alert">Some questions couldn’t be loaded. Reload the page to try again.</p>' : "") +
+        (part ? '<p class="tr-err" role="alert">Some questions and settled tickets couldn’t be loaded. Reload the page to try again.</p>' : "") +
         (need.length ? '<p class="wa-intro">Learners keep the answer they have until you decide, and nothing is emailed before you do.</p>' +
           '<ul class="dc-list">' + need.map(needCard).join("") + "</ul>"
           : part ? "" : '<p class="wa-empty">Nothing waits on you.</p>') +
@@ -247,10 +284,10 @@
           '<div class="switcher" role="group" aria-label="Show">' + F.map(function (x) {
             return '<button type="button" data-fa-filter="' + x[0] + '" aria-pressed="' + (S.filter === x[0]) + '">' + x[1] + ' <span class="num">' + counts[x[0]] + "</span></button>";
           }).join("") + "</div></div>" +
-        '<ul class="wa-list">' + (shown.length ? shown.map(row).join("") : '<li class="wa-row"><p class="wa-empty">None yet.</p></li>') + "</ul>" +
+        '<ul class="wa-list">' + (lines.length ? lines.join("") : '<li class="wa-row"><p class="wa-empty">None yet.</p></li>') + "</ul>" +
       "</section>";
     need.forEach(function (c) { if (S.cards[c.id] && S.convo[c.id] === undefined) readCard(c); });
-    if (S.open) { var f = byId(S.open); if (f && facts.indexOf(f) > -1) drawSheet(f); else closeSheet(true); }
+    if (S.open) { var f = openable(S.open); if (f && (facts.indexOf(f) > -1 || done.indexOf(f) > -1)) drawSheet(f); else closeSheet(true); }
   }
 
   function load() {
@@ -280,9 +317,16 @@
       if (d) d.innerHTML = convoHTML(f);
     });
   }
+  function flagTalk(id) { return "/trainer/leads/flag/conversation?id=" + encodeURIComponent(id); }
+  function readSettled(c) {
+    readTalk("done:" + c.id, flagTalk(c.id), function () {
+      var d = S.open === c.id && S.sheet.querySelector("[data-fa-talk]");
+      if (d) d.innerHTML = settledTalk(c);
+    });
+  }
   function readCard(c) {
     if (c.f && !(c.f.askers || []).length) return;
-    readTalk(c.id, c.f ? FACT_TALK + encodeURIComponent(c.f.askers[0].asker) : "/trainer/leads/flag/conversation?id=" + encodeURIComponent(c.id), function () {
+    readTalk(c.id, c.f ? FACT_TALK + encodeURIComponent(c.f.askers[0].asker) : flagTalk(c.id), function () {
       var li = cardEl(c.id), d = li && li.querySelector("[data-fa-talk]");
       if (d) d.innerHTML = talkHTML(S.convo[c.id], c.learner);
     });
@@ -297,10 +341,12 @@
     x.hidden = !on;
     if (on) { if (S.convo[c.id] && S.convo[c.id].err) x.querySelector("[data-fa-talk]").innerHTML = talkHTML(null); readCard(c); }
   }
+  function openable(id) { return byId(id) || settledById(id); }
   function drawSheet(f) {
-    S.sheet.querySelector("h2").textContent = f.label;
-    readConvo(f);
-    S.sheet.querySelector("[data-fa-sheet-body]").innerHTML = sheetHTML(f);
+    var ticket = !!f.decidedAt;
+    S.sheet.querySelector("h2").textContent = ticket ? f.title : f.label;
+    if (ticket) readSettled(f); else readConvo(f);
+    S.sheet.querySelector("[data-fa-sheet-body]").innerHTML = ticket ? settledHTML(f) : sheetHTML(f);
   }
   function mark() {
     S.el.querySelectorAll("[data-fa-convo]").forEach(function (b) {
@@ -351,16 +397,26 @@
     if (!v || v === c.f.value) return null;
     return c.f.proposed && v === c.f.proposed ? { action: "use_research" } : { action: "edit", value: v };
   }
+  // An email the way its reader sees it in the inbox (next/client-lead.js): subject, sender, who it's to, the message.
+  function mailHTML(d, i) {
+    return '<article class="wa-mail"><h2 id="fa-mail-' + i + '">' + esc(d.channel === "email" ? d.subject || "No subject" : "Chat message") + "</h2>" +
+      '<div class="wa-mail-h"><span class="wa-av" aria-hidden="true">' + esc(initials(d.from)) + "</span><p><b>" + esc(d.from) + "</b><span>To " + esc(d.to) + "</span></p>" +
+      '<span data-fa-state>' + (d.ok ? "Not sent yet" : "Won’t be sent") + "</span></div>" +
+      '<p class="wa-body">' + esc(d.body) + "</p>" +
+      (d.ok ? "" : '<p class="tr-err">This one didn’t pass the checks, so it won’t be sent.</p>') + "</article>";
+  }
   function draftsHTML(c, drafts) {
-    if (!drafts.length) return '<p class="wa-empty">No learner was told this figure, so no correction goes out.</p>';
-    var names = c.card ? {} : namesById(c.f), from = c.card ? "" : list(givers(c.f));
-    return '<ul class="wa-drafts">' + drafts.map(function (d) {
-      return '<li><dl class="wa-env"><dt>From</dt><dd>' + esc(d.from || from || "The stakeholder") + (d.channel === "chat" ? ", in chat" : "") + "</dd>" +
-        "<dt>To</dt><dd>" + esc(d.to || names[d.learner] || "A learner") + "</dd>" +
-        (d.channel === "email" && d.subject ? "<dt>Subject</dt><dd>" + esc(d.subject) + "</dd>" : "") + "</dl>" +
-        '<p class="wa-body">' + esc(d.body) + "</p>" +
-        (d.ok ? "" : '<p class="tr-err">This one didn’t pass the checks, so it won’t be sent.</p>') + "</li>";
-    }).join("") + "</ul>";
+    if (!drafts.length) return '<p class="wa-empty">No learner was told this figure, so no email goes out.</p>';
+    var names = c.card ? {} : namesById(c.f), from = c.card ? c.card.from : givers(c.f)[0];
+    return drafts.map(function (d, i) {
+      return mailHTML({ channel: d.channel, subject: d.subject, body: d.body, ok: d.ok, from: d.from || from || "The stakeholder", to: d.to || names[d.learner] || "A learner" }, i);
+    }).join("");
+  }
+  // One short line beside the buttons: what the press does besides the email. Nothing when it can't be pressed.
+  function sending(words) { var p = q("[data-fa-sending]"); p.textContent = words || ""; p.hidden = !words; }
+  function named(id) { S.dlg.setAttribute("aria-labelledby", id); }
+  function figureEffect(c, value, n) {
+    return (n ? "Sending also " : "This ") + (c.mode === "remove" ? "removes “" + c.f.label + "”. It stays on file." : "makes " + value + " official.");
   }
   function route(c) { return c.card ? "/trainer/leads/flags/decide" : "/trainer/leads/facts/action"; }
   function asked(c, a) { var b = { id: c.card ? c.card.id : c.f.id }; if (a.choice) b.choice = a.choice; if (a.action) b.action = a.action; if (a.value != null) b.value = a.value; return b; }
@@ -369,6 +425,7 @@
     var c = S.cur; if (!c) return;
     var a = actionFor(), send = q("[data-fa-send]"), out = q("[data-fa-drafts]"), err = q("[data-fa-err]");
     c.ready = null; send.disabled = true; err.textContent = "";
+    sending(c.card ? c.choice.sending || c.choice.does : ""); named(c.card ? "fa-dr-h" : "fa-val-l");
     if (!a) { out.innerHTML = '<p class="wa-empty">Type the new figure to see the correction.</p>'; return; }
     out.innerHTML = '<p class="muted">' + (c.card ? "Drafting the email…" : "Drafting the correction…") + "</p>";
     var key = JSON.stringify(a), what = c.card ? "The email" : "The correction";
@@ -378,7 +435,12 @@
       var drafts = r.data.drafts || [];
       out.innerHTML = draftsHTML(c, drafts);
       c.ready = { a: a, body: c.card && drafts[0] ? drafts[0].body : null };
-      send.disabled = !!c.card && !(drafts[0] && drafts[0].ok);
+      if (drafts.length) named("fa-mail-0");
+      if (c.card) { send.disabled = !(drafts[0] && drafts[0].ok); if (send.disabled) sending(""); return; }
+      var n = drafts.filter(function (d) { return d.ok; }).length, remove = c.mode === "remove";
+      send.disabled = false;
+      send.textContent = n ? (remove ? "Send and remove" : "Send " + plural(n, "correction", "corrections")) : remove ? "Remove it" : "Make it official";
+      sending(figureEffect(c, r.data.value, n));
     }, function () { if (S.cur === c) err.textContent = what + " couldn’t be drafted. Check your connection."; });
   }
   function showDialog(send, focus) {
@@ -387,30 +449,31 @@
     if (focus && focus.focus) focus.focus();
   }
   function showDraft(send, focus) { showDialog(send, focus); preview(); }
+  // The heading and the line under it belong to a choice without an email. An email's heading is its subject.
+  function heading(title, lede) {
+    q("[data-fa-h]").textContent = title; q("[data-fa-lede]").textContent = lede || "";
+    q("[data-fa-h]").hidden = q("[data-fa-lede]").hidden = !lede;
+  }
   // A choice with an email shows the email. One that can't be undone shows both answers once more. Neither is saved here.
   function openChoice(card, choice, invoker) {
     if (!S.dlg) return;
     S.cur = { card: card, choice: choice, invoker: invoker };
-    q("[data-fa-h]").textContent = choice.label;
-    q("[data-fa-lede]").textContent = choice.does;
-    q("[data-fa-draft-h]").textContent = choice.email ? "The email" : card.title;
     q("[data-fa-valwrap]").hidden = true;
+    heading(choice.label, choice.email ? "" : choice.does);
     if (choice.email) return showDraft(choice.send || "Send this email", q("[data-fa-cancel]"));
-    q("[data-fa-drafts]").innerHTML = twoHTML(card);
+    sending(""); named("fa-dr-h");
+    q("[data-fa-drafts]").innerHTML = '<p class="wa-about">' + esc(card.title) + "</p>" + twoHTML(card);
     q("[data-fa-err]").textContent = "";
     S.cur.ready = { a: actionFor() };
     q("[data-fa-send]").disabled = false;
     showDialog(choice.label, q("[data-fa-cancel]"));
   }
   function openDraft(f, mode, invoker) {
-    var d = S.dlg; if (!d) return;
+    if (!S.dlg) return;
     S.cur = { f: f, mode: mode, invoker: invoker };
-    var g = list(givers(f)) || "The stakeholder";
-    q("[data-fa-h]").textContent = (mode === "remove" ? "Remove " : "Change ") + f.label.charAt(0).toLowerCase() + f.label.slice(1);
-    q("[data-fa-lede]").textContent = mode === "remove"
-      ? "Learners were told " + f.value + ". " + g + " sends this correction, and the fact is marked removed, not deleted."
-      : "Learners were told " + f.value + ". " + g + " sends this correction with the new value, and it becomes official.";
-    q("[data-fa-draft-h]").textContent = "The correction, drafted in their voice";
+    heading("", "");
+    q("[data-fa-val-l]").textContent = f.label;
+    q("[data-fa-told]").textContent = (askerNames(f).length ? "Learners were told " : "Working answer: ") + stop(f.value);
     q("[data-fa-valwrap]").hidden = mode === "remove";
     q("[data-fa-val]").value = mode === "use" ? f.proposed || "" : mode === "edit" ? f.value : "";
     showDraft(mode === "remove" ? "Send and remove" : "Send correction", mode === "remove" ? q("[data-fa-cancel]") : q("[data-fa-val]"));
@@ -470,12 +533,12 @@
   }); }
 
   function dialogHTML() {
-    return '<dialog class="dk-dlg wa-dlg" data-fa-dlg aria-labelledby="fa-dr-h"><form class="dk-dlg-in" method="dialog" data-fa-form>' +
+    return '<dialog class="dk-dlg wa-dlg" data-fa-dlg aria-labelledby="fa-dr-h"><form class="dk-dlg-in" method="dialog" data-fa-form><div class="wa-read">' +
       '<h2 id="fa-dr-h" data-fa-h></h2><p class="wa-lede" data-fa-lede></p>' +
-      '<label class="fl" data-fa-valwrap>New value<input type="text" data-fa-val autocomplete="off" maxlength="60"></label>' +
-      '<div class="fl"><span data-fa-draft-h></span><div data-fa-drafts></div></div>' +
-      '<p class="tr-err" role="alert" data-fa-err></p>' +
-      '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-fa-cancel>Cancel</button><button type="submit" class="btn btn-primary" data-fa-send disabled></button></div>' +
+      '<label class="fl" data-fa-valwrap><span id="fa-val-l" data-fa-val-l></span> <span class="wa-told" data-fa-told></span><input type="text" data-fa-val autocomplete="off" maxlength="60"></label>' +
+      '<div data-fa-drafts></div></div>' +
+      '<div class="wa-foot"><p class="tr-err" role="alert" data-fa-err></p>' +
+      '<div class="dlg-acts"><p class="wa-sending" aria-live="polite" data-fa-sending></p><button type="button" class="btn btn-quiet" data-fa-cancel>Cancel</button><button type="submit" class="btn btn-primary" data-fa-send disabled></button></div></div>' +
       "</form></dialog>";
   }
 
@@ -492,7 +555,7 @@
       if (x) { if (x.email || x.confirm) openChoice(of, x, b); else leave(of, x); }
       return;
     }
-    var id = b.getAttribute("data-fa-convo"), about = id && byId(id);
+    var id = b.getAttribute("data-fa-convo"), about = id && openable(id);
     if (about) { if (S.open === id) closeSheet(); else openSheet(about); return; }
     if (b.hasAttribute("data-fa-sheet-x")) { closeSheet(); return; }
     var flt = b.getAttribute("data-fa-filter");

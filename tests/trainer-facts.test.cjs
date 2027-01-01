@@ -53,11 +53,11 @@ function setup(opts) {
     if (o && o.method === 'POST') {
       const b = JSON.parse(o.body); posts.push(b);
       if (p === '/trainer/leads/flags/decide' && opts.late) return { ok: false, status: 409, data: { ok: false, error: 'decided', message: 'This one changed a moment ago. Nothing was saved.' } };
-      if (p === '/trainer/leads/flags/decide') return { ok: true, status: 200, data: /^(ask|approve)$/.test(b.choice) && !b.confirm ? { ok: true, preview: true, drafts: [{ learner: 'L2', to: 'Avery Example', from: 'Wen', channel: 'email', subject: 'Re: Letter', body: 'Hi Avery, one more question.', ok: true }] } : { ok: true, choice: b.choice, sent: /^(ask|approve)$/.test(b.choice) ? 1 : 0 } };
+      if (p === '/trainer/leads/flags/decide') return { ok: true, status: 200, data: /^(ask|approve)$/.test(b.choice) && !b.confirm ? { ok: true, preview: true, drafts: [{ learner: 'L2', to: 'Avery Example', from: 'Wen Example', channel: 'email', subject: 'Re: Letter', body: 'Hi Avery, one more question.', ok: true }] } : { ok: true, choice: b.choice, sent: /^(ask|approve)$/.test(b.choice) ? 1 : 0 } };
       if (b.confirm || b.action === 'keep' || b.action === 'official') return { ok: true, status: 200, data: { ok: true, status: b.action === 'remove' ? 'removed' : 'official', value: b.value || '4,000', sent: 2, held: 0 } };
       return { ok: true, status: 200, data: { ok: true, preview: true, value: b.value || '4,000', drafts: [
-        { learner: 'L1', channel: 'chat', subject: '', body: 'Quick correction: it is closer to 4,000 a day.', ok: true },
-        { learner: 'L2', channel: 'email', subject: 'Re: Claims volume', body: 'Correction on the figure I gave you.', ok: true }] } };
+        { learner: 'L1', from: 'Wen Example', channel: 'chat', subject: '', body: 'Quick correction: it is closer to 4,000 a day.', ok: true },
+        { learner: 'L2', from: 'Wen Example', channel: 'email', subject: 'Re: Claims volume', body: 'Correction on the figure I gave you.', ok: opts.held ? false : true }].slice(opts.told === 0 ? 2 : 0) } };
     }
     if (p === '/trainer/leads/facts') return opts.fail ? { ok: false, status: opts.fail, data: {} } : { ok: true, status: 200, data };
     if (p.startsWith('/trainer/leads/fact/conversation') && opts.convo && opts.convo.length) return opts.convo.shift();
@@ -173,9 +173,8 @@ test('FACTS-2f leaving it saves at once; asking shows the email, and sends only 
   assert.deepEqual(s.posts, [{ id: 'q|1', choice: 'ask' }]);
   const dlg = s.root.querySelector('[data-fa-dlg]');
   assert.equal(dlg.open, true);
-  assert.equal(txt(dlg.querySelector('[data-fa-h]')), 'Ask Avery');
   assert.equal(dlg.querySelector('[data-fa-valwrap]').hidden, true);
-  assert.match(txt(dlg), /From\s*Wen\s*To\s*Avery Example\s*Subject\s*Re: Letter\s*Hi Avery, one more question\./);
+  reads(dlg, [['Re: Letter', 'WE', 'Wen Example', 'To Avery Example', 'Not sent yet', 'Hi Avery, one more question.']]);
   assert.equal(txt(dlg.querySelector('[data-fa-send]')), 'Send this email');
   await s.T.send(); await settle();
   assert.deepEqual(s.posts[1], { id: 'q|1', choice: 'ask', confirm: true, body: 'Hi Avery, one more question.' });
@@ -185,10 +184,20 @@ test('FACTS-2f leaving it saves at once; asking shows the email, and sends only 
   assert.match(txt(s.root.querySelector('[data-fa-toast]')), /Saved\. Nothing was sent\./);
 });
 
+// An email in the window reads like one in the inbox: subject, sender, who it's to, its state, the message. No table, no box.
+function reads(dlg, want) {
+  const mails = dlg.querySelectorAll('.wa-mail');
+  assert.deepEqual(mails.map((m) => ['h2', '.wa-av', '.wa-mail-h b', '.wa-mail-h p span', '.wa-mail-h > span', '.wa-body'].map((q) => txt(q === '.wa-mail-h > span' ? m.querySelector('[data-fa-state]') : m.querySelector(q)))), want);
+  assert.equal(dlg.querySelectorAll('dl').length, 0);
+  assert.doesNotMatch(txt(dlg), /From|Subject|The email|drafted in/);
+  assert.equal(dlg.querySelector('[data-fa-h]').hidden, true, 'the subject is the heading');
+  assert.equal(dlg.getAttribute('aria-labelledby'), mails[0].querySelector('h2').getAttribute('id'));
+}
+
 const FINAL = [
   { id: 'leave', label: 'Keep both', does: 'Nothing is sent.' },
   { id: 'new', label: 'Use the new one', confirm: true, does: 'The older line comes off. This can’t be undone.', done: 'The older line is off the list. Nothing was sent.' },
-  { id: 'approve', label: 'Approve it instead', email: true, send: 'Approve and send', does: 'You read an email first. This can’t be undone.', done: 'It’s approved. The email went to Avery.' },
+  { id: 'approve', label: 'Approve it instead', email: true, send: 'Approve and send', sending: 'Sending approves it. This can’t be undone.', does: 'You read an email first. This can’t be undone.', done: 'It’s approved. The email went to Avery.' },
 ];
 const withFinal = (more = {}) => { const o = withQuestion(), data = o.data; return { ...o, ...more, data: (d) => { const out = data(d); out.cards[0] = { ...out.cards[0], choices: FINAL }; return out; } }; };
 
@@ -198,6 +207,7 @@ test('FACTS-2h a choice with no undo opens a dialog that says what it does, and 
   const dlg = s.root.querySelector('[data-fa-dlg]');
   assert.deepEqual([dlg.open, s.posts.length], [true, 0], 'opening it saves nothing');
   assert.equal(txt(dlg.querySelector('[data-fa-h]')), 'Use the new one');
+  assert.deepEqual([dlg.querySelector('[data-fa-h]').hidden, dlg.querySelector('[data-fa-sending]').hidden, dlg.getAttribute('aria-labelledby')], [false, true, 'fa-dr-h']);
   assert.match(txt(dlg.querySelector('[data-fa-lede]')), /comes off\. This can’t be undone\./);
   const both = card(s, 'q|1').querySelectorAll('.dc-two dd').map(txt);
   assert.deepEqual(dlg.querySelectorAll('.dc-two dd').map(txt), both, 'both lines are there to read');
@@ -214,7 +224,9 @@ test('FACTS-2i an email that also changes the answer names both on its button an
   btns(card(s, 'q|1'), /^Approve it instead/)[0].click(); await settle();
   const dlg = s.root.querySelector('[data-fa-dlg]');
   assert.equal(txt(dlg.querySelector('[data-fa-send]')), 'Approve and send');
-  assert.equal(dlg.querySelectorAll('.dc-two').length, 0);
+  assert.equal(txt(dlg.querySelector('.dlg-acts [data-fa-sending]')), 'Sending approves it. This can’t be undone.', 'beside the buttons');
+  assert.equal(dlg.querySelector('[data-fa-lede]').hidden, true, 'said once');
+  reads(dlg, [['Re: Letter', 'WE', 'Wen Example', 'To Avery Example', 'Not sent yet', 'Hi Avery, one more question.']]);
   s.T.send(); s.T.send(); await settle();
   assert.deepEqual(s.posts.slice(1), [{ id: 'q|1', choice: 'approve', confirm: true, body: 'Hi Avery, one more question.' }]);
   assert.match(txt(s.root.querySelector('[data-fa-toast]')), /It’s approved\. The email went to Avery\./);
@@ -233,7 +245,7 @@ test('FACTS-2j a choice that came too late says so, can’t be pressed again, an
 
 test('FACTS-2g questions that couldn’t be read are named, and the page never says nothing waits', async () => {
   const s = setup({ data: (d) => Object.assign(d, { facts: [], cards: [], cardsFailed: true }) }); await s.mount();
-  assert.match(txt(s.root), /Some questions couldn’t be loaded\. Reload the page to try again\./);
+  assert.match(txt(s.root), /Some questions and settled tickets couldn’t be loaded\. Reload the page to try again\./);
   assert.doesNotMatch(txt(s.root), /Nothing waits on you/);
 });
 
@@ -264,12 +276,10 @@ test('FACTS-4 Keep and Make official save at once with no email; Use opens the c
   assert.deepEqual(s.posts[1], { id: 'f1', action: 'use_research' }, 'preview first, nothing sent');
   const dlg = s.root.querySelector('[data-fa-dlg]');
   assert.equal(dlg.open, true);
-  assert.match(txt(dlg.querySelector('[data-fa-h]')), /^Change claims a day at peak$/);
-  assert.match(txt(dlg.querySelector('[data-fa-lede]')), /Learners were told 1,200\. Wen sends this correction/);
-  const drafts = dlg.querySelectorAll('.wa-drafts li');
-  assert.equal(drafts.length, 2);
-  assert.match(txt(drafts[0]), /To\s*Marisol Example/);
-  assert.match(txt(drafts[1]), /To\s*Avery Example\s*Subject\s*Re: Claims volume/);
+  assert.match(txt(dlg.querySelector('[data-fa-valwrap]')), /^Claims a day at peak\s*Learners were told 1,200\.$/);
+  reads(dlg, [['Chat message', 'WE', 'Wen Example', 'To Marisol Example', 'Not sent yet', 'Quick correction: it is closer to 4,000 a day.'], ['Re: Claims volume', 'WE', 'Wen Example', 'To Avery Example', 'Not sent yet', 'Correction on the figure I gave you.']]);
+  assert.equal(txt(dlg.querySelector('[data-fa-sending]')), 'Sending also makes 4,000 official.');
+  assert.equal(txt(dlg.querySelector('[data-fa-send]')), 'Send 2 corrections');
   assert.equal(dlg.querySelector('[data-fa-send]').disabled, false);
   await s.T.send(); await settle();
   assert.deepEqual(s.posts[2], { id: 'f1', action: 'use_research', confirm: true });
@@ -282,6 +292,7 @@ test('FACTS-5 Edit keeps Send off until the value changes; Remove marks removed,
   const ed = card(s, 'f1').querySelector('[data-fa-act="edit"]'); ed.click(); await settle();
   const dlg = s.root.querySelector('[data-fa-dlg]');
   assert.equal(dlg.querySelector('[data-fa-send]').disabled, true, 'unchanged value: nothing to send');
+  assert.equal(dlg.querySelector('[data-fa-sending]').hidden, true, 'and nothing to say about sending');
   assert.equal(s.posts.length, 0);
   dlg.querySelector('[data-fa-val]').value = '2,500';
   s.T.preview(); await settle();
@@ -293,8 +304,68 @@ test('FACTS-5 Edit keeps Send off until the value changes; Remove marks removed,
   card(s, 'f1').querySelector('[data-fa-act="remove"]').click(); await settle();
   assert.equal(txt(dlg.querySelector('[data-fa-send]')), 'Send and remove');
   assert.equal(dlg.querySelector('[data-fa-valwrap]').hidden, true);
+  assert.equal(txt(dlg.querySelector('[data-fa-sending]')), 'Sending also removes “Claims a day at peak”. It stays on file.');
   assert.deepEqual(s.posts[1], { id: 'f1', action: 'remove' });
   assert.ok(!/method:\s*"DELETE"|action:\s*"delete"/i.test(SRC), 'the module never calls a delete');
+});
+
+test('FACTS-5b a figure nobody was told, and a correction the checks stopped: the line and the button promise no email that won’t go', async () => {
+  const s = setup({ told: 0 }); await s.mount();
+  btns(s.root, /^Use 4,000/)[0].click(); await settle();
+  const dlg = s.root.querySelector('[data-fa-dlg]');
+  assert.equal(dlg.querySelectorAll('.wa-mail').length, 0);
+  assert.match(txt(dlg.querySelector('[data-fa-drafts]')), /No learner was told this figure, so no email goes out\./);
+  assert.deepEqual([txt(dlg.querySelector('[data-fa-sending]')), txt(dlg.querySelector('[data-fa-send]'))], ['This makes 4,000 official.', 'Make it official']);
+  assert.equal(txt(dlg.querySelector('#' + dlg.getAttribute('aria-labelledby'))), 'Claims a day at peak');
+  const h = setup({ held: true }); await h.mount();
+  btns(h.root, /^Use 4,000/)[0].click(); await settle();
+  const mails = h.root.querySelectorAll('.wa-mail');
+  assert.deepEqual(mails.map((m) => txt(m.querySelector('[data-fa-state]'))), ['Not sent yet', 'Won’t be sent']);
+  assert.match(txt(mails[1]), /didn’t pass the checks, so it won’t be sent\./);
+  assert.equal(txt(h.root.querySelector('[data-fa-send]')), 'Send 1 correction');
+});
+
+const DONE = (more) => ({ id: 'd1', cohort: '2480', title: 'Was it right to send T7 back?', why: 'Avery Example sent it to Wen.', learnerId: 'L2', learner: 'Avery Example', ticket: 'T7', at: T0 - 9000e3,
+  sides: [{ label: 'First read', text: 'Approve it.' }, { label: 'Second read', text: null, missing: 'The answer is no longer on file.' }], details: [{ label: 'Avery’s reason', text: null, missing: 'No reason was saved.' }],
+  links: [{ label: 'Ticket T7', url: 'https://example.org/t7' }, { label: 'Bad', url: 'javascript:alert(1)' }], chose: 'Approve it instead', did: 'T7 was approved, with one email to Avery.', by: 'You', decidedAt: T0, emailed: true, ...more });
+const withDone = (list, more = {}) => ({ ...more, data: (d) => ({ ...d, settled: list }) });
+
+test('FACTS-3b a settled ticket decision is one line: the question, the choice, whose ticket, who decided and when', async () => {
+  const s = setup(withDone([DONE(), DONE({ id: 'd2', title: 'Do <b>T3</b> and T9 both hold?', ticket: 'T9', chose: 'Keep both', by: 'Robin Example', decidedAt: T0 - 864e5 * 9, emailed: false }), DONE({ id: 'd3', cohort: '2481' })])); await s.mount();
+  assert.deepEqual(s.root.querySelectorAll('[data-fa-filter]').map(txt), ['All 5', 'Tickets 2', 'Confirmed 2', 'Official 0', 'Removed 1'], 'another cohort’s isn’t counted');
+  const rows = s.root.querySelectorAll('.wa-list .wa-row').filter((r) => r.getAttribute('data-status') === 'ticket');
+  assert.deepEqual(rows.map((r) => [txt(r.querySelector('.wa-topic')), txt(r.querySelector('.wa-val')), txt(r.querySelector('.wa-who'))]), [
+    ['Was it right to send T7 back?', 'Approve it instead', 'Avery Example, T7 Decided by you, Dec 15, 2:12 PM'],
+    ['Do <b>T3</b> and T9 both hold?', 'Keep both', 'Avery Example, T9 Decided by Robin Example, Dec 6, 2:12 PM']]);
+  assert.equal(rows[0].querySelectorAll('.al-acts button').length, 0, 'a decision can’t be changed from here');
+  assert.equal(txt(s.doc.getElementById('tab-facts-n')), '1', 'a settled one waits on nobody');
+  s.root.querySelector('[data-fa-filter="ticket"]').click(); await settle();
+  assert.equal(s.root.querySelectorAll('.wa-list .wa-row').length, 2);
+});
+
+test('FACTS-3c its details open in the side panel: what was chosen, both answers, the talk with the email that went out, and what wasn’t saved', async () => {
+  const s = setup(withDone([DONE()])); await s.mount();
+  assert.equal(s.calls.filter((x) => x.includes('conversation')).length, 0, 'read only when opened');
+  const b = s.root.querySelector('[data-fa-convo="d1"]');
+  assert.equal(txt(b), 'Show details: Was it right to send T7 back?');
+  b.click(); await settle();
+  const p = s.root.querySelector('#fa-sheet');
+  assert.deepEqual([p.hidden, txt(p.querySelector('h2')), b.getAttribute('aria-expanded')], [false, 'Was it right to send T7 back?', 'true']);
+  assert.match(txt(p), /What was chosen\s*Approve it instead\s*T7 was approved, with one email to Avery\.\s*Decided by you, Dec 15, 2:12 PM/);
+  assert.match(txt(p), /Approve it\.\s*Second read\s*The answer is no longer on file\./);
+  assert.match(txt(p), /No reason was saved\./);
+  assert.match(txt(p), /The email that was sent is no longer on file\./, 'the service sent none back');
+  assert.deepEqual(p.querySelectorAll('a').map((a) => a.getAttribute('href')), ['https://example.org/t7']);
+  assert.deepEqual(s.calls.filter((x) => x.includes('conversation')), ['/trainer/leads/flag/conversation?id=d1']);
+  assert.equal(p.querySelectorAll('[data-fa-choice], [data-fa-act]').length, 0);
+  assert.deepEqual(s.posts, []);
+});
+
+test('FACTS-3d a service that sends no settled decisions yet changes nothing, and a failed read says so', async () => {
+  const s = setup(); await s.mount();
+  assert.deepEqual(s.root.querySelectorAll('[data-fa-filter]').map(txt), ['All 3', 'Confirmed 2', 'Official 0', 'Removed 1']);
+  const f = setup({ data: (d) => ({ ...d, cards: [], cardsFailed: true }) }); await f.mount();
+  assert.match(txt(f.root), /Some questions and settled tickets couldn’t be loaded\./);
 });
 
 test('FACTS-6 the conversation opens in a side panel, is read only then, and the panel gives the focus back', async () => {
