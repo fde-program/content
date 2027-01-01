@@ -5,7 +5,7 @@
    - links to a locked week's pages become plain text marked "opens soon",
    - a locked week's own page shows a notice in place of the lesson for learners;
      trainers see the page with a preview note. */
-window.FDE_OPEN_WEEKS = [1, 2, 3, 4];
+window.FDE_OPEN_WEEKS = [1, 2, 3, 4, 5];
 /* Batches that get their own pages or open weeks (Charles, Dec 22: the next batch reuses the site, "what's going to
    render on their page is going to look different than what renders on the 2480 folks").
    One entry per batch:  { cohort: "2512", open: [1], version: { 1: "v2", 2: "v2" } }
