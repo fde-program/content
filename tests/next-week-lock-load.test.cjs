@@ -22,11 +22,11 @@ function visit({ week, me, store = {}, first, files = [], batch }) {
   const gone = [], timers = [], classes = new Set(), boxes = [];
   const main = { hidden: false, parentNode: { insertBefore(b) { b.parentNode = { removeChild: (x) => boxes.splice(boxes.indexOf(x), 1) }; boxes.push(b); } } };
   const named = { lesson: main, dv: { parentNode: { removeChild: () => gone.push('dv') } } };
-  let reloads = 0, asked = 0;
+  let reloads = 0, asked = 0, press;
   const run = (src) => new Function('window', 'document', 'localStorage', 'location', 'fetch', 'setTimeout', src)(window, document, localStorage, location, fetch, (f, ms) => timers.push([f, ms]));
   const document = { readyState: 'complete', documentElement: { classList: { add: (c) => classes.add(c) } },
-    body: { appendChild(s) { asked++; const f = files.shift(); if (f) { run(f); s.onload(); } else s.onerror(); } },
-    createElement: () => ({ setAttribute() {}, appendChild() {} }), createTextNode: () => ({}), getElementById: (id) => named[id] || null, querySelectorAll: () => [],
+    body: { appendChild(s) { if (s.src !== 'open-weeks.js') return; asked++; const f = files.shift(); if (f) { run(f); s.onload(); } else s.onerror(); } },
+    createElement: () => ({ setAttribute() {}, appendChild() {}, querySelector: () => ({ addEventListener: (k, f) => { press = f; } }) }), createTextNode: () => ({}), getElementById: (id) => named[id] || null, querySelectorAll: () => [],
     querySelector: (s) => (s.startsWith('meta') ? (week ? { getAttribute: () => 'w0' + week + 'd1' } : null) : s === '.lock-gate' ? boxes[0] || null : s === 'main' ? main : null) };
   const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } };
   const location = { pathname: '/next/' + (week ? 'w0' + week + 'd1.html' : 'index.html'), origin: 'https://site.test', search: '', hash: '', replace() {}, reload: () => { reloads++; } };
@@ -34,7 +34,7 @@ function visit({ week, me, store = {}, first, files = [], batch }) {
   const fetch = async () => ({ ok: true, json: async () => ({ ok: true, cohort: batch }) });
   if (first) run(first);
   run(PART);
-  return { window, store, timers, boxes, gone, classes, shut: () => main.hidden, reloads: () => reloads, asked: () => asked,
+  return { window, store, timers, boxes, gone, classes, shut: () => main.hidden, reloads: () => reloads, asked: () => asked, press: () => press(),
     tick() { const t = timers.shift(); t[0](); return t[1]; } };
 }
 // A browser where the file loaded once for this login and the server named its batch.
@@ -91,7 +91,12 @@ test('AC-LOCK-4: retries slow down and stop', async () => {
 
 test('AC-LOCK-5: another login never inherits the list, and a trainer is never shut out', async () => {
   const b = await known('2512');
-  for (const me of [who('someone-else'), undefined]) assert.equal(visit({ week: 2, me, store: { ...b.store } }).window.FDE_OPEN_WEEKS, undefined);
+  for (const me of [who('someone-else'), undefined]) {
+    const v = visit({ week: 2, me, store: { ...b.store } });
+    assert.equal(v.window.FDE_OPEN_WEEKS, undefined);
+    assert.match(v.boxes[0].innerHTML, /load this lesson/);
+  }
+  assert.equal(visit({ week: 2, me: who('new-trainer', 'trainer') }).shut(), false);
   assert.equal(visit({ week: 2, me: who(b.me.code, 'trainer'), store: { ...b.store } }).shut(), false);
 });
 
@@ -104,6 +109,28 @@ test('AC-LOCK-6: a browser that remembers a batch from before this change learns
     const now = JSON.parse(b.store.fde_batch);
     assert.deepEqual([now.o, now.at], [LISTS[batch], at]);
   }
+});
+
+test('AC-LOCK-8: with nothing remembered, a lesson says it could not load, then the file decides', () => {
+  for (const [me, role] of [[who('new-login'), 'learner'], [undefined, 'signed out'], [who('new-qc', 'qc'), 'qc']]) for (const week of [1, 5]) {
+    const v = visit({ week, me, files: [null, null, FILE] });
+    assert.deepEqual([v.shut(), v.boxes.length, v.gone.length], [true, 1, 1], role);
+    assert.ok(v.boxes[0].innerHTML.includes('<h1 id="lock-h">Couldn’t load this lesson</h1><p>Part of the page didn’t arrive, so it can’t tell yet whether Week ' + week + ' is open for you. It keeps trying on its own, and your saved progress is safe.</p>'));
+    v.tick(); v.tick(); v.tick();
+    assert.equal(v.reloads(), week === 1 ? 1 : 0, 'an open week comes back by itself');
+    if (week === 5) assert.ok(v.shut() && v.boxes.length === 1 && v.boxes[0].innerHTML.includes('Week 5 opens soon'), 'a locked week gets the usual notice instead');
+  }
+  const long = visit({ week: 1, me: who('new-login') });
+  let last = 0;
+  for (let i = 0; i < 40; i++) last = long.tick();
+  assert.deepEqual([last, long.timers.length], [60000, 1], 'it keeps trying, once a minute, for as long as it says so');
+  long.press();
+  assert.equal(long.reloads(), 1);
+  const shell = visit({ week: 1, me: who('new-login') });
+  shell.window.FDE_softenLockedLinks = () => {}; shell.window.FDE_weekOpen = () => true;   // shell.js brought the file first
+  shell.tick();
+  assert.deepEqual([shell.reloads(), shell.asked()], [1, 0]);
+  assert.equal(visit({ me: who('new-login') }).shut(), false, 'only lessons are covered');
 });
 
 test('AC-LOCK-7: every learner page that loads open-weeks.js carries the same lines, right after it', () => {

@@ -27,7 +27,7 @@ const token = "h." + Buffer.from(JSON.stringify({ exp: 4102444800, role: "learne
 const OPEN = { 2480: [1, 2, 3, 4], 2512: [1] }, results = [];
 const check = (name, ok, saw) => { results.push({ name, ok: !!ok }); console.log((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  saw " + JSON.stringify(saw))); };
 
-async function learner(batch, size, theme) {
+async function learner(batch, size, theme, role = "learner") {
   const phone = size === 390;
   const c = await browser.newContext({ viewport: { width: size, height: phone ? 844 : 900 }, colorScheme: theme, timezoneId: "America/New_York", hasTouch: phone, isMobile: phone });
   const posts = [], errors = [];
@@ -38,7 +38,7 @@ async function learner(batch, size, theme) {
     const answer = { "/me/class-link": { ok: true, cohort: batch, link: null }, "/uprog/get": { ok: true, progress: {} }, "/notifications": { items: [], unread: 0, next: null } }[u.pathname] || { ok: true };
     return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(answer) });
   });
-  await c.addInitScript(([i, t]) => { localStorage.setItem("fde_identity", i); localStorage.setItem("fde_session", t); }, [JSON.stringify({ code: "MADE-UP-" + batch, name: "Avery Example", role: "learner" }), token]);
+  if (role) await c.addInitScript(([i, t]) => { localStorage.setItem("fde_identity", i); localStorage.setItem("fde_session", t); }, [JSON.stringify({ code: "MADE-UP-" + batch, name: "Avery Example", role }), token]);
   const open = async (page, n, { now = false } = {}) => {
     opened = now; asked = 0;
     fail = n;
@@ -86,6 +86,29 @@ for (const batch of ["2480", "2512"]) for (const size of [1440, 390]) for (const
     const after = await look(p);
     check(at + "Week 5 opened since: shut at first, then opens by itself", !before.lesson && after.lesson && !after.notice.length, { before, after });
     await p.close();
+  }
+  for (const role of ["learner", "qc", ""]) {
+    const N = await learner(batch, size, theme, role), name = at + "nothing remembered (" + (role || "signed out") + "), ";
+    const text = (w) => "Couldn’t load this lesson Part of the page didn’t arrive, so it can’t tell yet whether Week " + w + " is open for you. It keeps trying on its own, and your saved progress is safe. Try again Back to the curriculum";
+    const first = await N.open("w05d1.html", 99), s5 = await look(first);
+    check(name + "Week 5 shows the message", !s5.lesson && s5.notice[0] === text(5) && s5.notice.length === 1 && !s5.wide, s5);
+    await first.close();
+    const p = await N.open("w01d1.html", 99), s1 = await look(p);
+    check(name + "Week 1 shows the message", !s1.lesson && s1.notice[0] === text(1) && !s1.wide, s1);
+    if (OUT && role === "learner") await p.screenshot({ path: OUT + "/message-" + size + "-" + theme + ".png" });
+    fail = 0;
+    if (role === "learner") await p.evaluate(() => [...document.querySelectorAll(".lock-gate button, .login-overlay, #fde-login")].forEach((n) => n.matches("button") ? n.click() : 0));
+    const own = batch === "2512" && role === "learner" ? "w01d1v2.html" : "w01d1.html";
+    await p.waitForFunction((f) => location.pathname.endsWith("/" + f) && document.getElementById("lesson") && document.getElementById("lesson").offsetHeight > 0, own, { timeout: 15000 }).catch(() => {});
+    const back = await look(p);
+    check(name + "Week 1 " + (role === "learner" ? "opens on Try again" : "opens by itself"), back.lesson && !back.notice.length && p.url().includes(own), { back, url: p.url() });
+    await p.close();
+    const q = await N.open("w05d1.html", 3);
+    await q.waitForFunction(() => /opens soon/.test((document.querySelector(".lock-gate") || {}).innerText || ""), null, { timeout: 15000 }).catch(() => {});
+    const shut = await look(q);
+    check(name + "Week 5 turns into the usual notice", !shut.lesson && shut.notice.length === 1 && shut.notice[0].startsWith("Week 5 opens soon"), shut);
+    L.errors.push(...N.errors);
+    await N.c.close();
   }
   check(at + "no page errors", !L.errors.length, L.errors);
   await L.c.close();
