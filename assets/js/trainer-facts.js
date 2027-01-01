@@ -183,11 +183,15 @@
         ((f.events || []).length ? '<section><h4>History</h4><ul class="wa-hist">' + f.events.map(function (e) { return "<li>" + esc(when(e.at)) + ", " + esc(histLine(e)) + "</li>"; }).join("") + "</ul></section>" : "") +
         '<div class="dc-own"><button type="button" class="btn btn-outline" data-fa-act="edit" data-fa-id="' + esc(f.id) + '">Edit the figure</button><button type="button" class="btn btn-outline" data-fa-act="remove" data-fa-id="' + esc(f.id) + '">Remove it</button></div>' : "") + "</div>";
   }
+  function twoHTML(c) {
+    var parts = c.sides[0].text && c.sides[1].text ? diff(c.sides[0].text, c.sides[1].text) : c.sides.map(function (x) { return [{ t: x.text || "", on: false }]; });
+    return '<dl class="dc-two">' + sideHTML(c.sides[0], parts[0]) + sideHTML(c.sides[1], parts[1]) + "</dl>";
+  }
   function needCard(c, i) {
-    var open = !!S.cards[c.id], parts = c.sides[0].text && c.sides[1].text ? diff(c.sides[0].text, c.sides[1].text) : c.sides.map(function (x) { return [{ t: x.text || "", on: false }]; });
+    var open = !!S.cards[c.id];
     return '<li class="dc" data-fa-card="' + esc(c.id) + '"' + (open ? " data-open" : "") + '><div class="dc-top"><div class="dc-ask">' +
       '<h3><button type="button" data-fa-more aria-expanded="' + open + '" aria-controls="fa-more-' + i + '"><span>' + esc(c.title) + "</span>" + ICON_MORE + "</button></h3>" +
-      '<p class="dc-why">' + esc(c.why) + '</p></div><dl class="dc-two">' + sideHTML(c.sides[0], parts[0]) + sideHTML(c.sides[1], parts[1]) + "</dl>" +
+      '<p class="dc-why">' + esc(c.why) + "</p></div>" + twoHTML(c) +
       '<div class="dc-acts">' + c.choices.map(function (x) { return choiceBtn(c, x); }).join("") + "</div></div>" +
       '<div class="dc-x" id="fa-more-' + i + '"' + (open ? "" : " hidden") + ">" + moreHTML(c) + "</div></li>";
   }
@@ -377,20 +381,26 @@
       send.disabled = !!c.card && !(drafts[0] && drafts[0].ok);
     }, function () { if (S.cur === c) err.textContent = what + " couldn’t be drafted. Check your connection."; });
   }
-  function showDraft(send, focus) {
+  function showDialog(send, focus) {
     q("[data-fa-send]").textContent = send;
     if (!S.dlg.open && S.dlg.showModal) S.dlg.showModal(); else S.dlg.open = true;
-    preview();
     if (focus && focus.focus) focus.focus();
   }
-  function openEmail(card, choice, invoker) {
+  function showDraft(send, focus) { showDialog(send, focus); preview(); }
+  // A choice with an email shows the email. One that can't be undone shows both answers once more. Neither is saved here.
+  function openChoice(card, choice, invoker) {
     if (!S.dlg) return;
     S.cur = { card: card, choice: choice, invoker: invoker };
     q("[data-fa-h]").textContent = choice.label;
     q("[data-fa-lede]").textContent = choice.does;
-    q("[data-fa-draft-h]").textContent = "The email";
+    q("[data-fa-draft-h]").textContent = choice.email ? "The email" : card.title;
     q("[data-fa-valwrap]").hidden = true;
-    showDraft("Send this email", q("[data-fa-cancel]"));
+    if (choice.email) return showDraft(choice.send || "Send this email", q("[data-fa-cancel]"));
+    q("[data-fa-drafts]").innerHTML = twoHTML(card);
+    q("[data-fa-err]").textContent = "";
+    S.cur.ready = { a: actionFor() };
+    q("[data-fa-send]").disabled = false;
+    showDialog(choice.label, q("[data-fa-cancel]"));
   }
   function openDraft(f, mode, invoker) {
     var d = S.dlg; if (!d) return;
@@ -409,26 +419,30 @@
     var c = S.cur; S.cur = null;
     if (S.dlg && S.dlg.open) { if (S.dlg.close) S.dlg.close(); else S.dlg.open = false; }
     if (c && c.invoker && c.invoker.isConnected !== false && c.invoker.focus) c.invoker.focus();
+    if (c && c.late) next(c.card.id);
   }
+  // Why a choice wasn't saved, from the service when it says.
+  function lateWords(r) { return (r.data.error === "decided" && r.data.message) || "Another trainer settled this one first. Nothing was sent."; }
   function send() {
-    var c = S.cur; if (!c || !c.ready) return;
+    var c = S.cur; if (!c || !c.ready || q("[data-fa-send]").disabled) return;
     var a = c.ready.a, body = asked(c, a);
     body.confirm = true;
-    if (c.card) body.body = c.ready.body;
+    if (c.card && c.choice.email) body.body = c.ready.body;
     q("[data-fa-send]").disabled = true;
     return S.api(route(c), { method: "POST", body: JSON.stringify(body) }).then(function (r) {
       if (!(r && r.ok)) {
         var e = (r && r.data && r.data.error) || "";
-        q("[data-fa-err]").textContent = c.card && (e === "decided" || e === "not_found") ? "Another trainer settled this one first. Nothing was sent." : c.card && e === "changed" ? "The email changed since you read it. Nothing was sent. Cancel and open it again." : "It wasn’t saved, and nothing was sent. Try again.";
+        c.late = !!c.card && (e === "decided" || e === "not_found");
+        q("[data-fa-err]").textContent = c.late ? lateWords(r) : c.card && e === "changed" ? "The email changed since you read it. Nothing was sent. Cancel and open it again." : "It wasn’t saved, and nothing was sent. Try again.";
         q("[data-fa-send]").disabled = !!c.card && /^(decided|not_found|changed)$/.test(e);
         return;
       }
-      if (c.card) { toast("The email went to " + c.card.learner + "."); closeDraft(); return next(c.card.id); }
+      if (c.card) { toast(c.choice.done || (c.choice.email ? "The email went to " + c.card.learner + "." : "Saved. Nothing was sent.")); closeDraft(); return next(c.card.id); }
       var sent = Number(r.data.sent) || 0, held = Number(r.data.held) || 0, label = c.f.label;
       var tail = (sent ? " The correction went to " + plural(sent, "learner", "learners") + "." : " No email: no one needed a correction.") + (held ? " " + held + " held back by the checks." : "");
       toast(a.action === "remove" ? label + " removed." + tail : label + " is now " + r.data.value + "." + tail);
       S.convo = {}; closeDraft(); return next(c.f.id);
-    }, function () { q("[data-fa-err]").textContent = c.card ? "No answer came back, so it may have been sent. Reload before you try again." : "It wasn’t saved. Check your connection."; if (!c.card) q("[data-fa-send]").disabled = false; });
+    }, function () { q("[data-fa-err]").textContent = c.card ? "No answer came back, so it may have been " + (c.choice.email ? "sent" : "saved") + ". Reload before you try again." : "It wasn’t saved. Check your connection."; if (!c.card) q("[data-fa-send]").disabled = false; });
   }
   // One press, one request: a second press on the same card waits for the first answer.
   function once(id, go) {
@@ -442,7 +456,7 @@
       return S.api("/trainer/leads/flags/decide", { method: "POST", body: JSON.stringify({ id: c.id, choice: x.id }) }).then(function (r) {
         var gone = r && r.data && /^(decided|not_found)$/.test(r.data.error || "");
         if (!(r && r.ok) && !gone) { toast("That didn’t save. Try again."); return; }
-        toast(gone ? "Another trainer settled this one first." : "Saved. Nothing was sent.");
+        toast(gone ? lateWords(r) : "Saved. Nothing was sent.");
         return next(c.id);
       }, function () { toast("That didn’t save. Check your connection."); });
     });
@@ -475,7 +489,7 @@
     var pick = b.getAttribute("data-fa-choice"), of = pick && cardById(b.getAttribute("data-fa-of"));
     if (of) {
       var x = of.choices.filter(function (y) { return y.id === pick; })[0];
-      if (x) { if (x.email) openEmail(of, x, b); else leave(of, x); }
+      if (x) { if (x.email || x.confirm) openChoice(of, x, b); else leave(of, x); }
       return;
     }
     var id = b.getAttribute("data-fa-convo"), about = id && byId(id);

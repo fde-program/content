@@ -39,7 +39,7 @@
 #panel-facts .dc-said { font-weight: 500; font-variant-numeric: tabular-nums; }
 #panel-facts .dc-note { display: block; margin-top: 4px; font-size: var(--t-small); color: var(--text-muted); }
 #panel-facts .dc-none { color: var(--text-muted); font-size: var(--t-small); }
-#panel-facts .dc mark { padding: 1px 2px; margin: 0 -1px 0 -2px; border-radius: 0.2em; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); font-weight: 700; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+#panel-facts .dc-two mark { padding: 1px 2px; margin: 0 -1px 0 -2px; border-radius: 0.2em; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); font-weight: 700; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 #panel-facts .dc-acts, #panel-facts .dc-own { display: flex; flex-wrap: wrap; gap: 8px; }
 #panel-facts .dc-acts .btn, #panel-facts .dc-own .btn { min-height: 44px; }
 #panel-facts .dc-x { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--hairline); display: grid; gap: 24px; cursor: auto; font-size: var(--t-small); line-height: 1.5; transition: opacity var(--dur-ui) var(--ease-out); }
@@ -109,7 +109,7 @@
 #panel-facts .wa-dlg { padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overscroll-behavior: contain; }
 #panel-facts .wa-dlg .dk-dlg-in { display: grid; gap: 16px; }
 #panel-facts .wa-dlg h2 { margin: 0; }
-#panel-facts .wa-dlg .wa-lede { font-size: var(--t-small); color: var(--text-muted); margin: 0; }
+#panel-facts .wa-dlg .wa-lede { font-size: var(--t-small); color: var(--text); margin: 0; }
 #panel-facts .wa-dlg input[type="text"] { width: 100%; font-size: var(--t-body); color: var(--text); background: var(--surface-1); border: 1px solid var(--control-line); border-radius: var(--r-ctl); min-height: 44px; padding: 0 12px; }
 #panel-facts .wa-drafts { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 #panel-facts .wa-drafts li { display: grid; gap: 8px; padding: 12px; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-ctl); }
@@ -117,6 +117,7 @@
 #panel-facts .wa-env dt { color: var(--text-muted); }
 #panel-facts .wa-env dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
 #panel-facts .wa-body { margin: 0; font-size: var(--t-small); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+#panel-facts .wa-dlg .dc-two { padding: 12px; background: var(--surface-1); color: var(--text); font-size: var(--t-body); font-weight: 400; border: 1px solid var(--hairline); border-radius: var(--r-ctl); }
 #panel-facts .wa-dlg .tr-err:empty { display: none; }
 #panel-facts .btn-primary:disabled { background: var(--surface-3); color: var(--text-muted); cursor: not-allowed; }
 
