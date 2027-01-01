@@ -125,6 +125,16 @@ const list = (hub) => hub.doc.querySelectorAll("#due-list .due-row").map((li) =>
 const line = (hub, key) => hub.doc.querySelector(`[data-due="${key}"] .due-s`).textContent;
 const asked = (hub) => hub.requests.filter((r) => r.url.endsWith("/me/progress")).length;
 
+test("AC-MORETIME-5: every deadline row starts with its icon, 2480's Week 4 pull request on January 4 too", async () => {
+  const hub = await openPage("next/index.html", {
+    run: SCRIPTS.slice(0, -1).concat("class-link.js", "hub.js"), now: new Date(2027, 0, 4, 9).getTime(), identity: LEARNER,
+    answer: (path) => (path === "/me/class-link" ? { ok: true, cohort: "2480", link: null } : undefined),
+  });
+  await hub.settle();
+  assert.deepEqual(hub.doc.querySelectorAll("#due-list .due-row").map((li) => [li.getAttribute("data-due"), li.children[0].tagName.toLowerCase()]),
+    ["early", "tickets", "pr", "interview", "design"].map((key) => [key, "svg"]));
+});
+
 test("the learner's work reaches the list from the one request the page already makes", async () => {
   const hub = await openHub(route(HALF, "merged"));
   await hub.settle();
