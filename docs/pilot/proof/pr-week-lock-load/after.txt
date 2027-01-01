@@ -1,0 +1,216 @@
+PASS 2480 1440 light: file never loads, Week 1 stays open
+PASS 2480 1440 light: Week 1 is no wider than the screen
+PASS 2480 1440 light: file never loads, Week 2 stays open
+PASS 2480 1440 light: Week 2 is no wider than the screen
+PASS 2480 1440 light: file never loads, Week 3 stays open
+PASS 2480 1440 light: Week 3 is no wider than the screen
+PASS 2480 1440 light: file never loads, Week 4 stays open
+PASS 2480 1440 light: Week 4 is no wider than the screen
+PASS 2480 1440 light: file never loads, Week 5 stays shut
+PASS 2480 1440 light: Week 5 is no wider than the screen
+PASS 2480 1440 light: one failed load, Week 1: the quiet second try works
+PASS 2480 1440 light: one failed load, Week 5: the quiet second try works
+PASS 2480 1440 light: file never loads, the curriculum page opens the same weeks
+PASS 2480 1440 light: Week 5 opened since: shut at first, then opens by itself
+PASS 2480 1440 light: nothing remembered (learner), Week 5 shows the message
+PASS 2480 1440 light: nothing remembered (learner), Week 1 shows the message
+PASS 2480 1440 light: nothing remembered (learner), Week 1 opens on Try again
+PASS 2480 1440 light: nothing remembered (learner), Week 5 turns into the usual notice
+PASS 2480 1440 light: nothing remembered (qc), Week 5 shows the message
+PASS 2480 1440 light: nothing remembered (qc), Week 1 shows the message
+PASS 2480 1440 light: nothing remembered (qc), Week 1 opens by itself
+PASS 2480 1440 light: nothing remembered (qc), Week 5 turns into the usual notice
+PASS 2480 1440 light: nothing remembered (signed out), Week 5 shows the message
+PASS 2480 1440 light: nothing remembered (signed out), Week 1 shows the message
+PASS 2480 1440 light: nothing remembered (signed out), Week 1 opens by itself
+PASS 2480 1440 light: nothing remembered (signed out), Week 5 turns into the usual notice
+PASS 2480 1440 light: no page errors
+PASS 2480 1440 dark: file never loads, Week 1 stays open
+PASS 2480 1440 dark: Week 1 is no wider than the screen
+PASS 2480 1440 dark: file never loads, Week 2 stays open
+PASS 2480 1440 dark: Week 2 is no wider than the screen
+PASS 2480 1440 dark: file never loads, Week 3 stays open
+PASS 2480 1440 dark: Week 3 is no wider than the screen
+PASS 2480 1440 dark: file never loads, Week 4 stays open
+PASS 2480 1440 dark: Week 4 is no wider than the screen
+PASS 2480 1440 dark: file never loads, Week 5 stays shut
+PASS 2480 1440 dark: Week 5 is no wider than the screen
+PASS 2480 1440 dark: one failed load, Week 1: the quiet second try works
+PASS 2480 1440 dark: one failed load, Week 5: the quiet second try works
+PASS 2480 1440 dark: file never loads, the curriculum page opens the same weeks
+PASS 2480 1440 dark: Week 5 opened since: shut at first, then opens by itself
+PASS 2480 1440 dark: nothing remembered (learner), Week 5 shows the message
+PASS 2480 1440 dark: nothing remembered (learner), Week 1 shows the message
+PASS 2480 1440 dark: nothing remembered (learner), Week 1 opens on Try again
+PASS 2480 1440 dark: nothing remembered (learner), Week 5 turns into the usual notice
+PASS 2480 1440 dark: nothing remembered (qc), Week 5 shows the message
+PASS 2480 1440 dark: nothing remembered (qc), Week 1 shows the message
+PASS 2480 1440 dark: nothing remembered (qc), Week 1 opens by itself
+PASS 2480 1440 dark: nothing remembered (qc), Week 5 turns into the usual notice
+PASS 2480 1440 dark: nothing remembered (signed out), Week 5 shows the message
+PASS 2480 1440 dark: nothing remembered (signed out), Week 1 shows the message
+PASS 2480 1440 dark: nothing remembered (signed out), Week 1 opens by itself
+PASS 2480 1440 dark: nothing remembered (signed out), Week 5 turns into the usual notice
+PASS 2480 1440 dark: no page errors
+54 of 54 passed
+PASS 2480 390 light: file never loads, Week 1 stays open
+PASS 2480 390 light: Week 1 is no wider than the screen
+PASS 2480 390 light: file never loads, Week 2 stays open
+PASS 2480 390 light: Week 2 is no wider than the screen
+PASS 2480 390 light: file never loads, Week 3 stays open
+PASS 2480 390 light: Week 3 is no wider than the screen
+PASS 2480 390 light: file never loads, Week 4 stays open
+PASS 2480 390 light: Week 4 is no wider than the screen
+PASS 2480 390 light: file never loads, Week 5 stays shut
+PASS 2480 390 light: Week 5 is no wider than the screen
+PASS 2480 390 light: one failed load, Week 1: the quiet second try works
+PASS 2480 390 light: one failed load, Week 5: the quiet second try works
+PASS 2480 390 light: file never loads, the curriculum page opens the same weeks
+PASS 2480 390 light: Week 5 opened since: shut at first, then opens by itself
+PASS 2480 390 light: nothing remembered (learner), Week 5 shows the message
+PASS 2480 390 light: nothing remembered (learner), Week 1 shows the message
+PASS 2480 390 light: nothing remembered (learner), Week 1 opens on Try again
+PASS 2480 390 light: nothing remembered (learner), Week 5 turns into the usual notice
+PASS 2480 390 light: nothing remembered (qc), Week 5 shows the message
+PASS 2480 390 light: nothing remembered (qc), Week 1 shows the message
+PASS 2480 390 light: nothing remembered (qc), Week 1 opens by itself
+PASS 2480 390 light: nothing remembered (qc), Week 5 turns into the usual notice
+PASS 2480 390 light: nothing remembered (signed out), Week 5 shows the message
+PASS 2480 390 light: nothing remembered (signed out), Week 1 shows the message
+PASS 2480 390 light: nothing remembered (signed out), Week 1 opens by itself
+PASS 2480 390 light: nothing remembered (signed out), Week 5 turns into the usual notice
+PASS 2480 390 light: no page errors
+PASS 2480 390 dark: file never loads, Week 1 stays open
+PASS 2480 390 dark: Week 1 is no wider than the screen
+PASS 2480 390 dark: file never loads, Week 2 stays open
+PASS 2480 390 dark: Week 2 is no wider than the screen
+PASS 2480 390 dark: file never loads, Week 3 stays open
+PASS 2480 390 dark: Week 3 is no wider than the screen
+PASS 2480 390 dark: file never loads, Week 4 stays open
+PASS 2480 390 dark: Week 4 is no wider than the screen
+PASS 2480 390 dark: file never loads, Week 5 stays shut
+PASS 2480 390 dark: Week 5 is no wider than the screen
+PASS 2480 390 dark: one failed load, Week 1: the quiet second try works
+PASS 2480 390 dark: one failed load, Week 5: the quiet second try works
+PASS 2480 390 dark: file never loads, the curriculum page opens the same weeks
+PASS 2480 390 dark: Week 5 opened since: shut at first, then opens by itself
+PASS 2480 390 dark: nothing remembered (learner), Week 5 shows the message
+PASS 2480 390 dark: nothing remembered (learner), Week 1 shows the message
+PASS 2480 390 dark: nothing remembered (learner), Week 1 opens on Try again
+PASS 2480 390 dark: nothing remembered (learner), Week 5 turns into the usual notice
+PASS 2480 390 dark: nothing remembered (qc), Week 5 shows the message
+PASS 2480 390 dark: nothing remembered (qc), Week 1 shows the message
+PASS 2480 390 dark: nothing remembered (qc), Week 1 opens by itself
+PASS 2480 390 dark: nothing remembered (qc), Week 5 turns into the usual notice
+PASS 2480 390 dark: nothing remembered (signed out), Week 5 shows the message
+PASS 2480 390 dark: nothing remembered (signed out), Week 1 shows the message
+PASS 2480 390 dark: nothing remembered (signed out), Week 1 opens by itself
+PASS 2480 390 dark: nothing remembered (signed out), Week 5 turns into the usual notice
+PASS 2480 390 dark: no page errors
+54 of 54 passed
+PASS 2512 1440 light: file never loads, Week 1 stays open
+PASS 2512 1440 light: Week 1 is no wider than the screen
+PASS 2512 1440 light: file never loads, Week 2 stays shut
+PASS 2512 1440 light: Week 2 is no wider than the screen
+PASS 2512 1440 light: file never loads, Week 3 stays shut
+PASS 2512 1440 light: Week 3 is no wider than the screen
+PASS 2512 1440 light: file never loads, Week 4 stays shut
+PASS 2512 1440 light: Week 4 is no wider than the screen
+PASS 2512 1440 light: file never loads, Week 5 stays shut
+PASS 2512 1440 light: Week 5 is no wider than the screen
+PASS 2512 1440 light: one failed load, Week 1: the quiet second try works
+PASS 2512 1440 light: one failed load, Week 5: the quiet second try works
+PASS 2512 1440 light: file never loads, the curriculum page opens the same weeks
+PASS 2512 1440 light: nothing remembered (learner), Week 5 shows the message
+PASS 2512 1440 light: nothing remembered (learner), Week 1 shows the message
+PASS 2512 1440 light: nothing remembered (learner), Week 1 opens on Try again
+PASS 2512 1440 light: nothing remembered (learner), Week 5 turns into the usual notice
+PASS 2512 1440 light: nothing remembered (qc), Week 5 shows the message
+PASS 2512 1440 light: nothing remembered (qc), Week 1 shows the message
+PASS 2512 1440 light: nothing remembered (qc), Week 1 opens by itself
+PASS 2512 1440 light: nothing remembered (qc), Week 5 turns into the usual notice
+PASS 2512 1440 light: nothing remembered (signed out), Week 5 shows the message
+PASS 2512 1440 light: nothing remembered (signed out), Week 1 shows the message
+PASS 2512 1440 light: nothing remembered (signed out), Week 1 opens by itself
+PASS 2512 1440 light: nothing remembered (signed out), Week 5 turns into the usual notice
+PASS 2512 1440 light: no page errors
+PASS 2512 1440 dark: file never loads, Week 1 stays open
+PASS 2512 1440 dark: Week 1 is no wider than the screen
+PASS 2512 1440 dark: file never loads, Week 2 stays shut
+PASS 2512 1440 dark: Week 2 is no wider than the screen
+PASS 2512 1440 dark: file never loads, Week 3 stays shut
+PASS 2512 1440 dark: Week 3 is no wider than the screen
+PASS 2512 1440 dark: file never loads, Week 4 stays shut
+PASS 2512 1440 dark: Week 4 is no wider than the screen
+PASS 2512 1440 dark: file never loads, Week 5 stays shut
+PASS 2512 1440 dark: Week 5 is no wider than the screen
+PASS 2512 1440 dark: one failed load, Week 1: the quiet second try works
+PASS 2512 1440 dark: one failed load, Week 5: the quiet second try works
+PASS 2512 1440 dark: file never loads, the curriculum page opens the same weeks
+PASS 2512 1440 dark: nothing remembered (learner), Week 5 shows the message
+PASS 2512 1440 dark: nothing remembered (learner), Week 1 shows the message
+PASS 2512 1440 dark: nothing remembered (learner), Week 1 opens on Try again
+PASS 2512 1440 dark: nothing remembered (learner), Week 5 turns into the usual notice
+PASS 2512 1440 dark: nothing remembered (qc), Week 5 shows the message
+PASS 2512 1440 dark: nothing remembered (qc), Week 1 shows the message
+PASS 2512 1440 dark: nothing remembered (qc), Week 1 opens by itself
+PASS 2512 1440 dark: nothing remembered (qc), Week 5 turns into the usual notice
+PASS 2512 1440 dark: nothing remembered (signed out), Week 5 shows the message
+PASS 2512 1440 dark: nothing remembered (signed out), Week 1 shows the message
+PASS 2512 1440 dark: nothing remembered (signed out), Week 1 opens by itself
+PASS 2512 1440 dark: nothing remembered (signed out), Week 5 turns into the usual notice
+PASS 2512 1440 dark: no page errors
+52 of 52 passed
+PASS 2512 390 light: file never loads, Week 1 stays open
+PASS 2512 390 light: Week 1 is no wider than the screen
+PASS 2512 390 light: file never loads, Week 2 stays shut
+PASS 2512 390 light: Week 2 is no wider than the screen
+PASS 2512 390 light: file never loads, Week 3 stays shut
+PASS 2512 390 light: Week 3 is no wider than the screen
+PASS 2512 390 light: file never loads, Week 4 stays shut
+PASS 2512 390 light: Week 4 is no wider than the screen
+PASS 2512 390 light: file never loads, Week 5 stays shut
+PASS 2512 390 light: Week 5 is no wider than the screen
+PASS 2512 390 light: one failed load, Week 1: the quiet second try works
+PASS 2512 390 light: one failed load, Week 5: the quiet second try works
+PASS 2512 390 light: file never loads, the curriculum page opens the same weeks
+PASS 2512 390 light: nothing remembered (learner), Week 5 shows the message
+PASS 2512 390 light: nothing remembered (learner), Week 1 shows the message
+PASS 2512 390 light: nothing remembered (learner), Week 1 opens on Try again
+PASS 2512 390 light: nothing remembered (learner), Week 5 turns into the usual notice
+PASS 2512 390 light: nothing remembered (qc), Week 5 shows the message
+PASS 2512 390 light: nothing remembered (qc), Week 1 shows the message
+PASS 2512 390 light: nothing remembered (qc), Week 1 opens by itself
+PASS 2512 390 light: nothing remembered (qc), Week 5 turns into the usual notice
+PASS 2512 390 light: nothing remembered (signed out), Week 5 shows the message
+PASS 2512 390 light: nothing remembered (signed out), Week 1 shows the message
+PASS 2512 390 light: nothing remembered (signed out), Week 1 opens by itself
+PASS 2512 390 light: nothing remembered (signed out), Week 5 turns into the usual notice
+PASS 2512 390 light: no page errors
+PASS 2512 390 dark: file never loads, Week 1 stays open
+PASS 2512 390 dark: Week 1 is no wider than the screen
+PASS 2512 390 dark: file never loads, Week 2 stays shut
+PASS 2512 390 dark: Week 2 is no wider than the screen
+PASS 2512 390 dark: file never loads, Week 3 stays shut
+PASS 2512 390 dark: Week 3 is no wider than the screen
+PASS 2512 390 dark: file never loads, Week 4 stays shut
+PASS 2512 390 dark: Week 4 is no wider than the screen
+PASS 2512 390 dark: file never loads, Week 5 stays shut
+PASS 2512 390 dark: Week 5 is no wider than the screen
+PASS 2512 390 dark: one failed load, Week 1: the quiet second try works
+PASS 2512 390 dark: one failed load, Week 5: the quiet second try works
+PASS 2512 390 dark: file never loads, the curriculum page opens the same weeks
+PASS 2512 390 dark: nothing remembered (learner), Week 5 shows the message
+PASS 2512 390 dark: nothing remembered (learner), Week 1 shows the message
+PASS 2512 390 dark: nothing remembered (learner), Week 1 opens on Try again
+PASS 2512 390 dark: nothing remembered (learner), Week 5 turns into the usual notice
+PASS 2512 390 dark: nothing remembered (qc), Week 5 shows the message
+PASS 2512 390 dark: nothing remembered (qc), Week 1 shows the message
+PASS 2512 390 dark: nothing remembered (qc), Week 1 opens by itself
+PASS 2512 390 dark: nothing remembered (qc), Week 5 turns into the usual notice
+PASS 2512 390 dark: nothing remembered (signed out), Week 5 shows the message
+PASS 2512 390 dark: nothing remembered (signed out), Week 1 shows the message
+PASS 2512 390 dark: nothing remembered (signed out), Week 1 opens by itself
+PASS 2512 390 dark: nothing remembered (signed out), Week 5 turns into the usual notice
+PASS 2512 390 dark: no page errors
+52 of 52 passed

@@ -533,7 +533,8 @@ function build(id, over, v) {
     .replace("@VIDEO_SCRIPT@", () => BASE ? '<script src="dayvideo.js"></script>\n' : "")
     // Week 3 on: a note for one cohort sits under the lede, and cohort-note.js shows it to that cohort only
     .replace("    </header>\n\n    <nav class=\"stepper\"", () => "    </header>\n" + (R.cohortNote ? "    " + R.cohortNote + "\n" : "") + "\n    <nav class=\"stepper\"")
-    .replace('<script src="open-weeks.js"></script>\n', () => '<script src="open-weeks.js"></script>\n' + (R.cohortNote ? '<script src="cohort-note.js"></script>\n' : ""));
+    .replace("@WEEK_LOCK@\n", () => require("./week-lock.cjs").WEEK_LOCK)
+    .replace('<script src="brownfield-setup.js">', (tag) => (R.cohortNote ? '<script src="cohort-note.js"></script>\n' : "") + tag);
   if (BOARD) page = require("./board-layout.cjs").apply(page, {
     hub: LINKS.hub, week: D.week, weekday: D.weekday, dayN, dayTime, facts, video: !!BASE, lanes: !!D.w3viz, quietPlay: !!D.quietPlay, where: "Week " + D.week + ", " + D.weekday + ". Day " + dayN + " of 50.",
   });
