@@ -3,7 +3,7 @@
 // lead service stubbed. Synthetic names only; nothing here leaves the process.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { openPage } = require("./support/page-model.cjs");
+const { openPage, openThrough } = require("./support/page-model.cjs");
 
 const RUN = ["open-weeks.js", "auth.js", "cohort-days.js", "client-lead-data.js", "client-layout.js", "codex-review.js", "client-lead.js"];
 // Sign-in itself is covered elsewhere; the page only asks auth.js who is signed in.
@@ -22,9 +22,9 @@ const pull = (number, extra = {}) => ({ number, title: "Change " + number, base:
 const CODEX = { ok: true, configured: true, usedToday: false, finalUsed: false, pulls: [pull(4), pull(3), pull(5, { base: "main", head: "dev", final: true })] };
 const STATE = { ok: true, week: 3, paused: false, fork: { repo: "example/learner-a" }, lead: { name: "Agnes Holt", title: "Claims operations lead" }, messages: MESSAGES, tasks: [], signoffs: [], tickets: [], limits: { chatCap: 40, chatToday: 1 } };
 
-async function open({ hash = "", state = () => STATE, codex = CODEX, cohort = "2480", now = NOW, width = 1280, stored, role = "learner", kept = {} } = {}) {
+async function open({ hash = "", state = () => STATE, codex = CODEX, cohort = "2480", now = NOW, width = 1280, stored, role = "learner", kept = {}, files = {} } = {}) {
   const page = await openPage("next/client-lead.html", {
-    run: RUN, identity: { role, name: "Avery Example" }, hash, now, width, stored, files: { "auth.js": SIGNED_IN + `window.FDE_KEEP = { get: function (n) { return (${JSON.stringify(kept)})[n] || null; }, put: function () {}, clear: function () {} };` },
+    run: RUN, identity: { role, name: "Avery Example" }, hash, now, width, stored, files: { ...files, "auth.js": SIGNED_IN + `window.FDE_KEEP = { get: function (n) { return (${JSON.stringify(kept)})[n] || null; }, put: function () {}, clear: function () {} };` },
     answer: (path) => {
       const route = path.split("?")[0];
       if (route === "/leads/state") return state();
@@ -292,7 +292,7 @@ test("AC-WORK-LOAD: a workspace that isn't open yet names no week until the lear
 
 test("AC-SPEED-CLIENT: a week seen before is on screen with the service silent, and out of reach until it is read again", async () => {
   let free; const gate = new Promise((r) => { free = r; });
-  const page = await open({ kept: { "/leads/state?week=4": { at: 1, body: { state: STATE, cohort: "2480" } } }, state: () => gate.then(() => STATE) });
+  const page = await open({ kept: { "/leads/state?week=4": { at: 1, body: { state: STATE, cohort: "2480" } } }, files: openThrough(4), state: () => gate.then(() => STATE) });
   assert.match(words(page.$("#sim-main")), /Keep what they typed\./);
   assert.ok(page.$("[inert]"), "nothing can be sent from the older copy");
   assert.equal(page.requests.filter((r) => r.url.includes("/leads/seen")).length, 0, "and nothing is marked read");

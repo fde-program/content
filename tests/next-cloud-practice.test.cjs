@@ -5,7 +5,7 @@ const path = require("node:path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
-const { openPage, readRepo, ROOT } = require("./support/page-model.cjs");
+const { openPage, openThrough, readRepo, ROOT } = require("./support/page-model.cjs");
 
 const DATA = JSON.parse(readRepo("docs/research/certifications/cloud-practices.json"));
 const MENU = ["data.js", "pages.js", "shell.js", "learner.js", "open-weeks.js", "topnav.js"];
@@ -15,11 +15,11 @@ const plain = (s) => s.replace(/`/g, "").replace(/[“”]/g, '"').replace(/[‘
 const text = (n) => plain(words(n));
 const SHELL = "fde-d:v1";
 
-async function open({ page = "certifications.html", run = RUN, role = "learner", hash = "", search = "", cloud, days, lesson, week, width } = {}) {
+async function open({ page = "certifications.html", run = RUN, role = "learner", hash = "", search = "", cloud, days, lesson, week, width, files } = {}) {
   const stored = {};
   if (cloud) stored.fde_cloud_path = cloud;
   if (days || lesson) stored[SHELL] = JSON.stringify({ days: days || {}, lesson: lesson || {} });
-  const p = await openPage("next/" + page, { run, identity: role && { role, name: "Avery Example", code: "SYNTHETIC" }, hash, search, stored, width });
+  const p = await openPage("next/" + page, { run, identity: role && { role, name: "Avery Example", code: "SYNTHETIC" }, hash, search, stored, width, files });
   p.$ = (q) => p.doc.querySelector(q);
   p.$$ = (q) => [...p.doc.querySelectorAll(q)];
   p.week = async (w) => {
@@ -69,7 +69,7 @@ test("AC-CLOUD-MENU: this week's practice is one press away, then three groups; 
 });
 
 test("AC-CLOUD-MENU: with no open week known it still opens the page, says which week, and never calls it this week", async () => {
-  const p = await open({ page: "index.html", run: MENU });
+  const p = await open({ page: "index.html", run: MENU, files: openThrough(4) });
   const vague = () => {
     const [start, exam] = [...p.menu().querySelectorAll("a")], w = /Week ([1-5]) lessons, then this practice/.exec(words(p.menu()));
     assert.ok(w, words(p.menu()));
@@ -280,7 +280,7 @@ test("AC-CLOUD-PRACTICE: a reply is compared here and goes nowhere", async () =>
 });
 
 test("AC-CLOUD-PRACTICE: a week that isn't open says so, and a trainer can preview it", async () => {
-  const p = await open({ hash: "#practice-w5" });
+  const p = await open({ hash: "#practice-w5", files: openThrough(4) });
   await p.go("#practice-w4");
   await p.go("#practice-w5");
   assert.ok(p.practice().hasAttribute("data-closed"));
@@ -288,7 +288,7 @@ test("AC-CLOUD-PRACTICE: a week that isn't open says so, and a trainer can previ
   assert.equal(p.$$('.cc-weeks li[data-week="5"] a[href]').length, 0, "its card is no link");
   assert.deepEqual(p.$$(".cc-weeks .cc-state").map(words),
     ["0 of 2 AWS lessons done", "0 of 2 AWS lessons done", "0 of 5 AWS lessons done", "0 of 5 AWS lessons done", "Opens with the week"]);
-  const t = await open({ hash: "#practice-w5", role: "trainer" });
+  const t = await open({ hash: "#practice-w5", role: "trainer", files: openThrough(4) });
   assert.equal(t.practice().hasAttribute("data-closed"), false);
 });
 
@@ -307,7 +307,7 @@ test("AC-CLOUD-PRACTICE: This week shows the learner's own week, and claims none
 
 test("AC-CLOUD-PRACTICE: a learner whose week isn't open yet sees no week called now, on the page or in the menu", async () => {
   for (const role of ["learner", "trainer"]) {
-    const p = await open({ cloud: "aws", role });
+    const p = await open({ cloud: "aws", role, files: openThrough(4) });
     const plainLead = p.$("#cc-lead").innerHTML;
     await p.week(4);
     assert.equal(p.$$(".cc-weeks [data-now]").length, 1);
@@ -383,7 +383,7 @@ test("AC-CERT-START-3: under the lessons, the week's practice with its real ques
 });
 
 test("AC-CERT-START-4: each week card counts its own cloud lessons done and draws them; a week not open says so and offers no way in", async () => {
-  const p = await open({ cloud: "aws", week: 3, days: { w01d2: "done", w01d4: "done", w03d1: "done", w03d2: "in-progress" } });
+  const p = await open({ cloud: "aws", week: 3, days: { w01d2: "done", w01d4: "done", w03d1: "done", w03d2: "in-progress" }, files: openThrough(4) });
   assert.deepEqual(p.$$(".cc-weeks .cc-state").map(words),
     ["All 2 AWS lessons done", "0 of 2 AWS lessons done", "1 of 5 AWS lessons done", "0 of 5 AWS lessons done", "Opens with the week"]);
   assert.deepEqual(p.$$(".cc-weeks li").map((li) => li.querySelectorAll(".cc-bar i").length), [2, 2, 5, 5, 0], "real counts: a week with fewer cloud lessons draws fewer");

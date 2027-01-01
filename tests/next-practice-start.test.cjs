@@ -2,7 +2,7 @@
 // The Simulated practice start page and the header of an open practice, on the real page scripts. The service is a stand-in.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { openPage } = require("./support/page-model.cjs");
+const { openPage, openThrough } = require("./support/page-model.cjs");
 
 const RUN = ["data.js", "auth.js", "open-weeks.js", "progress-data.js", "live.js", "stt.js", "practice.js"];
 const SETUP = `(function () {
@@ -196,7 +196,7 @@ test("AC-PRACTICE-WEEK: Pick other weeks opens on the week in the title", async 
 
 test("AC-PRACTICE-WEEK: past the last open week, the interview says which week it runs and runs that one", async () => {
   let asked = "";
-  const page = await open({ week: 5, scores: [{ week: 5, interview: 40, design: null }], gate: (w) => { asked = w; } });
+  const page = await open({ week: 5, scores: [{ week: 5, interview: 40, design: null }], gate: (w) => { asked = w; }, openWeeks: openThrough(4)["open-weeks.js"] });
   assert.equal(words(page.$("h1")), "Simulated practice, Week 5");
   assert.deepEqual(page.best(), ["40, needs 75", "Not yet"]);
   const button = page.$('[data-mode="interview"]');

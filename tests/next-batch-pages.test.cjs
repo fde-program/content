@@ -131,3 +131,13 @@ test('AC-BATCH-9: a QC auditor opens either version and is never sent to the oth
     assert.equal(went.length, sent, who.role);
   }
 });
+
+test('AC-OPEN-5: Week 5 is open to every login without its own list, and not to the batch that has one', async () => {
+  const live = new Function('return ' + /window\.FDE_BATCHES = (\[.*\]);/.exec(SRC)[1])();
+  assert.ok(live.find((b) => b.cohort === '2512') && !live.some((b) => b.cohort === '2480'), 'only the later batch has a list of its own');
+  const visit = async (cohort) => run({ who: A, batches: live, cache: await rememberedLive(cohort), page: 'w05d1.html', answer: says(cohort) });
+  const rememberedLive = async (cohort) => JSON.parse((await run({ who: A, batches: live, answer: says(cohort) })).store.fde_batch);
+  const now = await visit('2480'), later = await visit('2512');
+  assert.deepEqual([now.open, now.gated], [[1, 2, 3, 4, 5], false]);
+  assert.deepEqual([later.open, later.gated], [[1], true]);
+});
