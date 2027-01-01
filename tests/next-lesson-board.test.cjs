@@ -127,11 +127,14 @@ function styles(page, { width = 1280, colorScheme = "light", medium = "screen" }
   return model;
 }
 
+// The lock file, as a learner gets it once every week here is open. Without it a lesson says it couldn't load (week-lock.part.js).
+const WEEKS_OPEN = readRepo("next/open-weeks.js").replace(/FDE_OPEN_WEEKS = \[.*\];/, "FDE_OPEN_WEEKS = [1, 2, 3, 4, 5];");
+
 async function open(day, { hash = "", saved, role = "learner", width = 1280, stored = {}, files = {} } = {}) {
   const setup = SETUP + readRepo("next/data.js"), asked = [];
   const page = await openPage(`next/${day}.html`, {
     imports: flow(asked),
-    run: [...RUN, `${day}-data.js`, `${day}-viz.js`, `${day}.js`], identity: role && { role, name: "Avery Example" }, hash, width, files: { "data.js": setup, ...files },
+    run: [...RUN, "open-weeks.js", `${day}-data.js`, `${day}-viz.js`, `${day}.js`], identity: role && { role, name: "Avery Example" }, hash, width, files: { "data.js": setup, "open-weeks.js": WEEKS_OPEN, ...files },
     stored: { ...stored, ...(saved ? { "fde-d:v1": JSON.stringify(saved) } : {}) }, now: new Date(2026, 11, 23, 12).getTime(),
     answer: (route, init) => (route === "/me/day-part" ? { ok: true, kept: true, day: JSON.parse(init.body).day } : { ok: true }),
   });
