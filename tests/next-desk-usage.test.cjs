@@ -7,7 +7,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { openPage } = require("./support/page-model.cjs");
+const { openPage, readRepo } = require("./support/page-model.cjs");
 
 const RUN = ["trainer-ui.js", "trainer-leads.js", "trainer-ai-use.js", "code-colors.js", "trainer-final-pr.js", "cohort-days.js", "trainer-cohort.js", "trainer-desk.js"];
 const SETUP = `window.URLSearchParams = function (q) { return new URL("https://desk.test/?" + String(q || "").replace(/^\\?/, "")).searchParams; };\n`;
@@ -535,8 +535,8 @@ test("AC-USAGE-STATES: older numbers stay after a failed read, with when they we
   assert.equal(page.say("#ai-top .us-fail"), "");
 });
 
-test("AC-USAGE-STATES: an expired session, a meter that is off and an empty cohort each say so", async () => {
-  for (const [more, said] of [[{ over: { [BURN]: refuse(403, "") } }, /session has expired\. Sign in again to see AI use\./], [{ metered: false }, /AI meter isn’t switched on/], [{ people: [] }, /No learners to show for this cohort\./]]) {
+test("AC-USAGE-STATES: an expired session and a meter that is off each say so, with no numbers", async () => {
+  for (const [more, said] of [[{ over: { [BURN]: refuse(403, "") } }, /session has expired\. Sign in again to see AI use\./], [{ metered: false }, /AI meter isn’t switched on/]]) {
     const page = await open(more);
     assert.match(page.say("#aic-note"), said);
     assert.equal(page.$$("#ai-top dd").length, 0, "no numbers");
@@ -771,9 +771,9 @@ test("AC-USAGE-TABLE: spend under a cent reads the same in the learner panel", a
   const page = await open({ people: [one(1, "Avery Example", flat(0.004))] });
   assert.match(page.cell(1, 1), /^\$0\.004 of \$1\.00/);
   await page.panel(1);
-  assert.match(page.say("#dk-ai .meter"), /^\$0\.004 of their \$1\.00 daily limit/);
+  assert.match(page.say("#dk-ai .meter"), /^\$0\.004 of \$1\.00 today/);
   assert.match(page.say("#dk-ai .d7"), /\$0\.004/);
-  assert.doesNotMatch(page.say("#dk-ai .d7"), /\$0\.00(?!4)/);
+  assert.equal(words(page.doc.querySelectorAll("#dk-ai .d7 b").at(-1)), "$0.004", "today isn't rounded away");
 });
 
 test("AC-USAGE-STATES: the tab still loads when the roster's own read fails", async () => {
@@ -783,12 +783,69 @@ test("AC-USAGE-STATES: the tab still loads when the roster's own read fails", as
 
 test("AC-USAGE-ROLES: the three site meters are for owners; other trainers get the rest, on the same day", async () => {
   const page = await open();
-  assert.match(page.say("#aic-site"), /Whole site, lessons: \$2\.31 of \$10\.00.*Learner apps: \$0\.62 of \$5\.00.*Trainer keys: \$0\.08 of \$5\.00/);
+  assert.match(page.say("#ai-site"), /Lessons: \$2\.31 of \$10\.00.*Learner apps: \$0\.62 of \$5\.00.*Trainer keys: \$0\.08 of \$5\.00/);
   const other = await open({ owner: false });
-  assert.ok(!other.shown(other.$("#aic-site")));
+  assert.ok(!other.shown(other.$("#ai-site")));
   assert.equal(other.say("#ai-top h2"), "Wednesday, Dec 23", "with no date from the meter");
   assert.deepEqual(other.top(), page.top());
   assert.ok(other.$(other.opener("limit", 1)) && other.$(other.opener("unpause", 3)));
+});
+
+// The two approved pictures (r62, 2 and 4): the line on top always there, an empty cohort named, the whole-site
+// bars in their own strip, and Your model key as one full-width card.
+test("AC-DESK-USAGE-1: the line on top follows the pick and reads zero for a cohort with nothing in it yet", async () => {
+  const page = await open();
+  assert.deepEqual(page.top(), { "Lessons today": "$2.68", "Their apps today": "$0.31", "Paused": "1", "Near their limit": "1" });
+  await page.pick("C-B");
+  assert.equal(page.say("#ai-top h2"), "Wednesday, Dec 23", "the date stays");
+  assert.deepEqual(page.top(), { "Lessons today": "$0.00", "Their apps today": "$0.00", "Paused": "0", "Near their limit": "0" });
+  await page.pick("C-A");
+  assert.equal(page.top()["Lessons today"], "$2.68", "and comes back with the cohort");
+});
+
+test("AC-DESK-USAGE-2: an empty cohort says so under its own name; a failed or loading read keeps its own words", async () => {
+  const page = await open();
+  await page.pick("C-B");
+  assert.equal(page.say("#aic-note"), "No AI use in Cohort B yet. Its chart and table show here after the first learner uses it.");
+  await page.pick("__all");
+  assert.equal(page.say("#aic-note"), "", "every cohort together still has use");
+  const none = await open({ people: [] });
+  await none.pick("__all");
+  assert.equal(none.say("#aic-note"), "No AI use in any cohort yet. The chart and table show here after the first learner uses it.");
+  const failed = await open({ over: { [BURN]: refuse(500, "") } });
+  assert.doesNotMatch(failed.say("#aic-note"), /No AI use/);
+  const g = gate(), loading = await open({ over: { [BURN]: async () => { await g.until; } } });
+  assert.doesNotMatch(loading.say("#aic-note"), /No AI use/);
+  g.free();
+});
+
+test("AC-DESK-USAGE-3: the whole-site bars have their own strip, once, whichever cohort is picked", async () => {
+  const page = await open();
+  const SITE = /^Whole site today\s*Every cohort together\s*Lessons: \$2\.31 of \$10\.00\s*Learner apps: \$0\.62 of \$5\.00\s*Trainer keys: \$0\.08 of \$5\.00$/;
+  const strip = () => page.say("#ai-site");
+  assert.match(strip(), SITE);
+  assert.equal(page.$$("#ai-site").length, 1, "one strip");
+  assert.equal(page.$("#ai-chart .ai-site"), null, "they left the AI use card");
+  assert.doesNotMatch(page.say("#ai-chart"), /Whole site|\$2\.31/, "and are not mixed into the cohort's numbers");
+  for (const slug of ["C-B", "__all", "C-A"]) {
+    await page.pick(slug);
+    assert.ok(page.shown(page.$("#ai-site")), slug + " still shows the strip");
+    assert.match(strip(), SITE, slug);
+  }
+});
+
+test("AC-DESK-USAGE-4: Your model key is one full-width card on the desk, and nothing else uses that look", async () => {
+  const page = await open();
+  const card = page.$("#mk-card");
+  assert.ok(card && card.closest("#panel-ai"), "the card is on the Usage tab");
+  assert.ok(card.className.split(/\s+/).includes("card"), "and is a card of the page, not a column inside one");
+  const sheets = ["next/trainer.css", "next/trainer-usage.css", "assets/css/trainer-desk.css"].map(readRepo).join("\n");
+  assert.doesNotMatch(sheets, /\.ai-key[^{,]*\{[^}]*max-width/, "nothing holds it to a narrow column");
+  const columns = sheets.split("\n").filter((line) => /grid-template-columns/.test(line) && /\.kp-grid/.test(line));
+  assert.ok(columns.length, "the desk lays the key grid out itself");
+  columns.forEach((line) => assert.match(line, /\.ai-key\s/, "scoped to the desk: " + line.trim()));
+  assert.equal([...readRepo("next/model-key.html").matchAll(/ai-key/g)].length, 0, "the Model key page never takes it");
+  assert.equal([...readRepo("next/learner.js").matchAll(/ai-key/g)].length, 0, "nor the lesson dialog");
 });
 
 test("AC-USAGE-ROLES: the tab asks for nothing more than before: the meter once, and each key once", async () => {

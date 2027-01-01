@@ -11,6 +11,8 @@ const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const page = read('next/trainer.html');
 
+require('../assets/js/trainer-ui.js'); // the page loads it before the desk
+
 test('AC-TDESK-1: the old trainer.html forwards to the new desk, keeping ?learner=…&change=… and the #hash', () => {
   const old = read('trainer.html');
   const js = /<script>\n([\s\S]*?)<\/script>/.exec(old)[1];
@@ -50,7 +52,7 @@ test('AC-TDESK-3: the desk page is a D shell page and links no old page', () => 
   const hrefs = [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(hrefs.filter((h) => /^\.\.\/.*\.html|weeks\//.test(h)), [], 'no old pages');
   assert.doesNotMatch(page, /Run the accepted Week 1–10 map/, 'the old launch card is gone');
-  for (const s of ['shell.js', '../assets/js/auth.js', '../assets/js/trainer-ui.js', '../assets/js/trainer-leads.js', '../assets/js/trainer-desk.js', '../assets/js/trainer-email-signin.js', '../assets/js/trainer-logins.js', '../assets/js/trainer-alert-test.js']) {
+  for (const s of ['shell.js', '../assets/js/auth.js', '../assets/js/trainer-ui.js?v=2', '../assets/js/trainer-leads.js', '../assets/js/trainer-desk.js', '../assets/js/trainer-email-signin.js', '../assets/js/trainer-logins.js', '../assets/js/trainer-alert-test.js']) {
     assert.ok(page.includes('src="' + s + '"'), s);
   }
 });
@@ -75,7 +77,7 @@ test('AC-TDESK-4: the desk is one bar: one h1 for screen readers, then the cohor
   assert.match(bridge.week.innerHTML, /<h2 class="dk-wk-h">Week 1<\/h2>/);
   desk.state.bridge = null;
   // One list beside the board says who needs you, and the circle keeps its mark.
-  assert.match(h, /<section class="dk-nd" aria-labelledby="dk-nd-h"><div class="dk-nd-in"><h2 class="dk-nd-h" id="dk-nd-h">1 needs you<\/h2>/);
+  assert.match(h, /<section class="dk-nd" aria-labelledby="dk-nd-h"><div class="dk-nd-h"><h2 id="dk-nd-h">1 needs you<\/h2>/);
   assert.match(h, /aria-label="Where everyone is, Weeks 1 and 2"/);
   assert.match(h, /<button type="button" class="dk-lc"[^>]* data-open="a{32}" data-need="(urgent|soon)" data-tip="Test Learner: [^"]+"[^>]* aria-label="Test Learner, needs you: [^"]+"/);
   assert.match(h, /<span class="dk-lc-nd" aria-hidden="true">!<\/span>/);
@@ -161,25 +163,15 @@ test('AC-TDESK-9: the learner Overview compares last week with this week, and ha
   assert.doesNotMatch(html, /Sections|overall/i, 'no section totals and no overall progress');
 });
 
-test('AC-TDESK-10: Their repo shows the linked fork, read by the backend, and nothing guessed', () => {
-  const D = freshDesk();
-  const r = D._test.repoHTML;
-  assert.match(r(null), /can’t be read right now/);
-  assert.match(r({ forks: [] }), /No fork linked yet\./);
-  const ok = r({ forks: [{ client: 'juniper-vale', repo: 'fde-program/AB-fde-pc-insurance-modernization', readable: true, aheadBy: 7,
-    pulls: [{ number: 3, title: 'Claims intake <b>', head: 'feat/intake', base: 'main' }] }] });
-  assert.match(ok, /Juniper Vale: <a href="https:\/\/github\.com\/fde-program\/AB-fde-pc-insurance-modernization" target="_blank" rel="noopener noreferrer">/);
-  assert.match(ok, /<dt>Commits ahead of the original<\/dt><dd>7<\/dd>/);
-  assert.match(ok, /<dt>Open pull requests<\/dt><dd>1<\/dd>/);
-  assert.match(ok, /#3 Claims intake &lt;b&gt; <span class="dk-muted">feat\/intake into main<\/span>/, 'learner-written titles are escaped');
-  const bad = r({ forks: [{ client: 'morrowfield', repo: 'javascript:alert(1)', readable: false, reason: 'private' }] });
-  assert.doesNotMatch(bad, /<a /, 'no link unless it is owner/repo');
-  assert.match(bad, /Their fork is private, so you can't see it\./);
+test('AC-TDESK-10: Client work is the review alone, with no Their repo section under it', () => {
+  const D = freshDesk(), l = { id: '1'.repeat(32), name: 'Ada Byron', cohort: 'C12', role: 'learner' };
+  assert.doesNotMatch(D._test.learnerHTML(l, null, 'work', true), /Their repo|dk-repo/);
+  assert.doesNotMatch(read('assets/js/trainer-desk.js') + read('next/trainer.css'), /dk-repo|repoHTML/, 'removed, not folded away');
 });
 
 test('AC-TDESK-11: the new parts take the desk look', () => {
   const css = read('next/trainer.css');
-  for (const rule of ['.dk-ticks {', '.dk-ticks i.now { height: 16px; background: var(--accent); }', '.tr-pace::before {', '.wkc .sp-bar {', '.dk-cw-stats {']) {
+  for (const rule of ['.dk-ticks {', '.dk-ticks i.now { height: 16px; background: var(--accent); }', '.tr-pace::before {', '.wkc .sp-bar {']) {
     assert.ok(css.includes(rule), rule);
   }
 });
@@ -271,8 +263,8 @@ test('AC-TDESK-14: Admin is owners only and holds its cards; rollback moved into
   assert.match(page, /data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin<\/button>/, 'Admin is hidden from non-owners');
   const admin = page.slice(page.indexOf('// ----- Admin panel'), page.indexOf("'</div>';\n\n    // tab switching"));
   assert.match(admin, /'<div class="cards2 ad-cards">' \+\n\s+'<section class="card" aria-labelledby="tc-h"><h2 id="tc-h">Who sees which cohort<\/h2>'/);
-  assert.match(admin, /<section class="card" aria-labelledby="au-h"><h2 id="au-h">What trainers did<\/h2>/);
-  assert.match(admin, /<section class="card" id="bk-card" aria-labelledby="bk-card-h"><h2 id="bk-card-h">Change a whole cohort<\/h2>/);
+  assert.match(admin, /<section class="card" id="au-card" aria-labelledby="au-h"><div class="ad-head"><h2 id="au-h">What trainers did<\/h2>/);
+  assert.match(admin, /<section class="card" id="bk-card" aria-labelledby="bk-card-h"><div class="ad-head"><h2 id="bk-card-h">Change a whole cohort<\/h2>/);
   assert.match(admin, /<button class="hold" id="bk-hold" type="button" aria-describedby="bk-how" disabled hidden><i class="fill"><\/i><span>Hold for 10 seconds<\/span><\/button>/);
   assert.match(admin, /<ul class="ad-log" id="au-list"><\/ul>/);
   assert.doesNotMatch(page, /id="sn-who"|Roll back reading progress<\/h2>/, 'per-learner rollback is on the Access tab now');
@@ -293,7 +285,7 @@ test('AC-TDESK-15: the learner panel is a drill-down, with an Access tab wired t
   assert.match(html, /id="dk-tab-access"[^>]*class="ld-body">/, 'Access is open');
   assert.match(html, /<h3>Roll back reading progress<\/h3>/);
   assert.match(html, /<h3>Can’t sign in\?<\/h3>.*data-do="reissue">Issue new code<\/button><\/div><p class="code-out" id="dk-code-out" hidden><\/p>/);
-  assert.match(html, /<h3>Remove access<\/h3>.*class="btn btn-quiet" data-do="revoke">Revoke<\/button><button type="button" class="btn btn-quiet btn-danger" data-erase aria-label="Delete their data">Delete<\/button><\/div><p class="dk-muted ac-msg" role="status" aria-live="polite"><\/p><\/section><section class="ld-blk ac-wide"><h3>Roll back reading progress<\/h3>/, 'Delete follows Revoke and ends its block, with only the roll back below it');
+  assert.match(html, /<h3>Remove access<\/h3>.*class="btn btn-quiet" data-do="revoke">Revoke<\/button><button type="button" class="btn btn-quiet btn-danger" data-erase aria-label="Delete their data">Delete<\/button><\/div><p class="dk-muted ac-msg" role="status" aria-live="polite"><\/p><\/section><\/div><section class="ld-blk"><h3>Roll back reading progress<\/h3>/, 'Delete follows Revoke and ends its block, with only the roll back below it');
   assert.doesNotMatch(html, /id="dk-mv"|Move to/, 'a learner stays in their cohort');
   assert.match(html, /<p class="privacy">Chats stay private, except a flagged message\. You see counts, scores and what they hand in\.<\/p><p class="fp-by" data-fp-by><\/p><\/div><\/div>$/, 'the last line on every tab');
   assert.doesNotMatch(html, /Saved points|Their login/, 'the old bottom buttons are gone; their jobs are on Access');
@@ -348,29 +340,26 @@ test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the tr
   const l = { id: 'a', name: 'Ada', weeklyInterviewDone: true };
   const html = T.weeksHTML(prog, l);
   assert.ok(html.indexOf('Week 2') < html.indexOf('Week 1'), 'newest week first');
-  assert.match(html, /<details class="wk" open><summary><b>Week 2<\/b>/);
-  assert.match(html, /<b>Interview done<\/b>/);
-  assert.match(html, /<span class="wst" data-s="merged">Merged<\/span>/, 'merged, not reviewed: Friday review is Codex and the trainer');
-  assert.match(html, /<b class="num">2\/3<\/b> tickets/);
-  assert.match(html, /<b class="num">12<\/b> AI/);
-  assert.match(html, /Week 1 &lt;intake&gt;/, 'titles are escaped');
-  assert.match(html, /href="https:\/\/github\.com\/fde-program\/x\/pull\/4"/);
-  assert.match(html, /1 request</);
+  const row = (h, w) => h.split('<tr>').find((r) => r.includes('Week ' + w + '<') || r.includes('Week ' + w + ' <span class="wks-now">'));
+  assert.match(row(html, 2), /<span class="wks-now">Now<\/span>/);
+  assert.match(row(html, 1), /<span>Merged<\/span> <a href="https:\/\/github\.com\/fde-program\/x\/pull\/4"/, 'merged, not reviewed: Friday review is Codex and the trainer');
+  assert.match(row(html, 1), /data-l="Lesson AI"><span><b class="num">\$0\.03<\/b> <span class="dk-muted">12 requests</);
+  assert.match(row(html, 2), />1 request</);
+  assert.match(row(html, 2), />Not yet</, 'this week is not due yet');
+  const gone = T.weeksHTML(prog, l, 0, { 1: 'gone', 2: 'gone' });
+  assert.match(row(gone, 1), /<b class="num">2 of 3<\/b> signed off/, "a service without the verdicts falls back to the lead's list");
   const bad = T.weeksHTML({ week: 1, weeks: [{ week: 1, pr: { number: 1, title: 't', state: 'open', url: 'javascript:alert(1)' }, tickets: { byKind: {} }, ai: {} }] }, l);
   assert.doesNotMatch(bad, /javascript:/, 'only github.com links');
-  const rows = (p) => Object.fromEntries(T.weeksHTML(p, l).split('<details').slice(1).map((h) => [/Week (\d)/.exec(h)[1], (/<span class="wst" data-s="(\w+)">([^<]+)<\/span><\/summary>/.exec(h) || []).slice(1).join()]));
-  assert.equal(rows(prog)[1], 'merged,Merged');
-  assert.doesNotMatch(rows(prog)[2], /missing|Not in/, 'this week is not due yet');
-  assert.equal(rows({ week: 3, weeks: [{ week: 1, pr: null }, { week: 2, pr: { state: 'open', title: 'x' } }, { week: 3, pr: null }] })[1], 'missing,Not in');
+  assert.match(row(T.weeksHTML({ week: 3, weeks: [{ week: 1, pr: null }, { week: 2, pr: { state: 'open', title: 'x' } }, { week: 3, pr: null }] }, l), 1), />Not in</);
   assert.match(T.weeksHTML({ fail: 'Could not load their weeks (404).' }, l), /Could not load their weeks/);
   const js = read('assets/js/trainer-desk.js');
   assert.match(js, /"\/trainer\/learner\/progress\?id=" \+ encodeURIComponent\(l\.id\)/);
-  assert.match(js, /Week by week and more<\/summary>.*[\s\S]{0,700}<div id="dk-weeks">' \+ weeksHTML\(null, l\)/, 'every week is one press away on Overview');
+  assert.match(js, /Week by week and more<\/summary>.*[\s\S]{0,700}<div id="dk-weeks">' \+ weeksHTML\(null, l, t\)/, 'every week is one press away on Overview');
   // Client work now holds the Friday PR review (trainer-final-pr.js), which replaces the Deliverables list.
   assert.match(js, /var work = '<div id="dk-final">' \+ \(FPm && FPm\.loadingHTML \? FPm\.loadingHTML\(\) : '<p class="dk-muted">Loading their pull request…<\/p>'\) \+ "<\/div>";/, 'the final PR review comes first on Client work, with its loading frame');
   assert.doesNotMatch(js, /<h3 class="cw-dh">Deliverables<\/h3>/);
   const css = read('next/trainer.css');
-  for (const sel of ['.wk summary', '.wk-b h4', '.wst[data-s="missing"]', '.wl-top']) assert.ok(css.includes(sel), sel);
+  for (const sel of ['.wks tbody th', '.wst[data-s="missing"]', '.wl-top']) assert.ok(css.includes(sel), sel);
 });
 
 test('AC-TDESK-D4: the desk head goes straight to "Where everyone is", and the learner dialog keeps one size on every tab (draft 4; Charles, Dec 10)', () => {
@@ -387,7 +376,6 @@ test('AC-TDESK-D4b: phone fixes from the PR 213 screenshots: section heading wra
   assert.match(css, /#ov-sec-h \{ white-space: normal; width: 9rem; min-width: 9rem; \}/);
   assert.match(css, /@media \(max-width: 559px\) \{ \.ld \.tabrow \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.match(css, /\.ld-head \{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; \}/);
-  assert.doesNotMatch(css, /#dk-repo \{ min-height/);
   assert.match(page, /<label class="fl">Tickets<select id="ovf-work">/);
   assert.match(read('assets/js/trainer-desk.js'), /aria-label="Where everyone is' \+/);
 });
@@ -450,7 +438,7 @@ test('AC-TDESK-PARTS: the desk uses the shared head, tabs and switches, keeps ev
   assert.match(scripts, /'<div class="switcher seg" role="group" aria-label="Show">/, 'Spend and Requests');
   assert.match(scripts, /'<div class="switcher" role="group" aria-label="Show">/, 'the Settled filter');
   assert.match(scripts, /querySelector\("\.ld > \.tabs"\)\.classList\.add\("tabrow"\)/, 'the learner panel tabs');
-  assert.match(scripts, /'<div class="rv-h"><div class="switcher rv-tabs" role="tablist"/, 'Your review and Questions');
+  assert.match(scripts, /'<div class="switcher rv-tabs" role="tablist"/, 'Tickets, Files and Questions');
   for (const own of ['.tr-tab[', '.tr-tab {', '.ld .tabs', '.fp8 .seg {', '.ai-viz .seg', '.dk-h {']) assert.ok(!css.includes(own), own + ' is drawn by the shared parts now');
   assert.doesNotMatch(css, /border-(top|left): [34]px/, 'no colored stripe on a card');
   // Text the desk draws uses commas and colons, never a middle dot. Comments may still use one.

@@ -27,6 +27,7 @@ writes text, not markup, wherever it can.
 | `figkit.js`, `.css`, `figs/` | A day's own figure, Day 1 quality: scorecard, ladder or budget, from a spec in `figs/<day>.js` | Week 1 Days 2 to 5, Week 2 |
 | `w3/` | Week 3's visualizer: the day's map played in two views, Live trace and Sequence lanes, with a toggle (`w3viz: true` in the build) | Weeks 3 to 5 |
 | `w4/` | Week 4's day maps and detail lines for the `w3/` visualizer | Week 4 |
+| `v2/` | The same visualizer on the day maps of the v2 pages of Weeks 1 and 2 (built by `../tools/build-v2.cjs`) | Weeks 1 and 2, for a batch on version v2 |
 | `w5/` | Week 5's day maps and detail lines, and the branching view that opens one hop at a time (`w5-hops.js`) | Week 5 |
 | `cloudpath.js`, `.css` | The AWS, Google Cloud or both switch | Week 1, Days 2 and 4; Week 2, Days 2 and 3 |
 | `walkthrough.js`, `.css` | The first-visit tour: page grayed out, one part highlighted at a time | Every lesson; meant for the public demo too |

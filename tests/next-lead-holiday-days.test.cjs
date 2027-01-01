@@ -78,7 +78,7 @@ test("AC-LEADHOL-5: both pages load the one rule before their own script, and ne
   for (const [page, script] of [["index.html", "hub.js"], ["client-lead.html", "client-lead.js"]]) {
     const html = read(page);
     assert.ok(html.indexOf('<script src="cohort-days.js"></script>') > 0, page);
-    assert.ok(html.indexOf('src="cohort-days.js"') < html.indexOf(`src="${script}"`), page);
+    assert.ok(html.indexOf('src="cohort-days.js"') < html.indexOf(`src="${script}`), page);
     assert.doesNotMatch(read(script), /2026-12-2[18]|2027-01-0|January [456]/, script);
   }
 });

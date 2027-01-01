@@ -376,6 +376,15 @@
     loadAsk();
     footPrivacy();
     loadFeedback();
+    prefetchLinks();
+  }
+  // The page behind a link is fetched when a pointer rests on it. Fetched only: none of it runs until it is opened.
+  function prefetchLinks() {
+    if (!window.HTMLScriptElement || !HTMLScriptElement.supports || !HTMLScriptElement.supports("speculationrules")) return;
+    var s = document.createElement("script");
+    s.type = "speculationrules";
+    s.textContent = JSON.stringify({ prefetch: [{ where: { href_matches: "/*.html*" }, eagerness: "moderate" }] });
+    document.head.appendChild(s);
   }
   function loadFeedback() {
     if (document.body.hasAttribute("data-no-feedback") || !document.querySelector("header.topbar .topbar-in")) return;

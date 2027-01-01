@@ -57,12 +57,17 @@
       li.appendChild(t); ol.appendChild(li);
     });
     body.appendChild(ol);
-    var rules = make("p", "bf-note", "Past Week 1, or not signed in? The branch rules are in ");
-    var d1 = make("a", null, "Week 1 Day 1’s launch sequence");
-    d1.href = "w01d1.html#start";
-    d1.setAttribute("data-bf-close", "");
-    rules.appendChild(d1);
-    rules.appendChild(document.createTextNode("."));
+    var rules = make("p", "bf-note");
+    if (window.FDE_versionOf && window.FDE_versionOf(1)) {   // that batch's Day 1 doesn't list the steps (open-weeks.js)
+      rules.appendChild(document.createTextNode("The starter repository's README has these steps too."));
+    } else {
+      rules.appendChild(document.createTextNode("Past Week 1, or not signed in? The branch rules are in "));
+      var d1 = make("a", null, "Week 1 Day 1’s launch sequence");
+      d1.href = "w01d1.html#start";
+      d1.setAttribute("data-bf-close", "");
+      rules.appendChild(d1);
+      rules.appendChild(document.createTextNode("."));
+    }
     body.appendChild(rules);
     dlg.appendChild(body);
 

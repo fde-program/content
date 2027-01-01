@@ -232,7 +232,7 @@ test("AC-FORK-4: the starter wording says to fork into fde-program with your ini
   assert.match(html, /<dt>Owner<\/dt><dd><code>fde-program<\/code><\/dd><\/div><div><dt>Name<\/dt><dd><code>AB-fde-pc-insurance-modernization<\/code><span>Swap AB for your own initials\.<\/span>/);
   assert.match(read("brownfield-setup.js"), /\["Fork the starter repository", "Put your initials in front of its name"\]/);
   assert.match(html, /<div class="fk-prompt" id="cl-fork" hidden>/);
-  assert.ok(html.indexOf('<script src="fork-link.js"></script>') < html.indexOf('<script src="client-lead.js"></script>'), "fork-link.js loads before the lead page script");
+  assert.ok(html.indexOf('<script src="fork-link.js"></script>') < html.indexOf('<script src="client-lead.js?v=3"></script>'), "fork-link.js loads before the lead page script");
   const lead = read("client-lead.js");
   assert.match(lead, /box\.hidden = !!\(d && d\.fork\) \|\| !root\.FDE_FORK;/, "the prompt hides once a fork is linked");
 });

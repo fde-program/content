@@ -10,6 +10,8 @@
    "fde-learner-progress"). Links: #week-3 or #w3 opens a week; #w03d2 opens its week and focuses the day. */
 (function () {
   "use strict";
+  // a day's page: a batch on its own version of a week (open-weeks.js) links straight to it
+  function pageOf(id) { return id + (window.FDE_versionOf ? window.FDE_versionOf(+id.slice(1, 3)) : "") + ".html"; }
   var F = window.FDE || {};
   var WEEKS = window.WEEKS || [];
   var PHASES = window.PHASES || {};
@@ -77,7 +79,7 @@
       (isOpen ? '<span class="day-st">' + icon(s) + '<span class="day-stw">' + (part(k) ? '<span class="num">' + part(k) + "%</span> through" : word(s)) + "</span></span>"
               : '<span class="day-st"><span class="day-stw">Opens soon</span></span>') + "</span>";
     var link = linkable(wk.w, d)
-      ? '<a class="day-link" href="' + k + '.html"' + (cur ? ' aria-current="step"' : "") + ">" + main + "</a>"
+      ? '<a class="day-link" href="' + pageOf(k) + '"' + (cur ? ' aria-current="step"' : "") + ">" + main + "</a>"
       : '<div class="day-link">' + main + "</div>";
     return '<li class="day" id="' + k + '" data-state="' + s + '"' + (cur ? " data-current" : "") + (isOpen ? "" : " data-locked") + ">" + link + "</li>";
   }
@@ -119,8 +121,8 @@
         return '<button type="button" role="tab" class="wk-tab" id="tab-w' + wk.w + '" data-w="' + wk.w + '" aria-controls="week-' + wk.w + '" aria-selected="false" tabindex="-1"' +
           ' data-size="' + size + '"' + (now ? " data-now" : "") + (isOpen ? "" : ' data-locked title="Week ' + wk.w + ', opens soon"') + ">" +
           '<span class="tab-n">' + (isOpen ? "Week " : '<span class="sr-only">Week </span>') + wk.w + "</span>" +
-          (size === "wide" ? '<span class="tab-ticks" aria-hidden="true">' + ticks + "</span>"
-            : size === "small" && done === wk.days.length ? '<span class="tab-ok" aria-hidden="true">' + shellIcon("progress") + "</span>" : "") +
+          (isOpen && done === wk.days.length ? '<span class="tab-ok" aria-hidden="true">' + shellIcon("progress") + "</span>"
+            : size === "wide" ? '<span class="tab-ticks" aria-hidden="true">' + ticks + "</span>" : "") +
           '<span class="sr-only">, ' + (isOpen ? [ph.label || "", done + " of " + wk.days.length + " days done", now ? "this week" : ""] : ["opens soon", ph.label || ""]).filter(Boolean).map(esc).join(", ") + "</span></button>";
       }).join("");
       var n = { wide: 0, small: 0, locked: 0 };
@@ -141,7 +143,7 @@
     var wk = WEEKS[nd.w - 1], day = wk.days[nd.d - 1], num = pday(nd.w, nd.d);
     var c = phaseOf(wk).c;
     if (card && c) card.style.setProperty("--phase", c);
-    go.href = nd.id + ".html";
+    go.href = pageOf(nd.id);
     if (n) n.textContent = num;
     if (nd.all) {
       if (line) line.innerHTML = '<span class="today-state" data-state="done">Done</span> You finished every open day.';
@@ -199,9 +201,9 @@
 
   var STAFF = { qc: 1, trainer: 1, admin: 1, owner: 1 };
   var DUE_ICON = { tickets: "task", design: "system" };
+  function dueIcon(key) { return key === "pr" || key === "early" ? MERGE : key === "interview" ? MIC : shellIcon(DUE_ICON[key]); }
   function dueRow(r, first) {
-    var icon = r.key === "pr" ? MERGE : r.key === "interview" ? MIC : shellIcon(DUE_ICON[r.key]);
-    return '<li class="due-row" data-due="' + r.key + '" data-state="' + r.state + '">' + icon +
+    return '<li class="due-row" data-due="' + r.key + '" data-state="' + r.state + '">' + dueIcon(r.key) +
       '<div class="due-t"><b>' + r.title + (r.ai ? ' <span class="due-ai" title="Uses AI">' + shellIcon("ai") + '<span class="sr-only">, uses AI</span></span>' : "") + "</b>" +
       '<span class="due-s"><span class="due-when">' + r.when + (r.status || r.state === "late" ? "." : "") + "</span>" + (r.status ? " <span>" + r.status + "</span>" : "") + "</span></div>" +
       '<a class="btn ' + (first ? "due-next" : "btn-quiet") + '" href="' + r.href + '">' + r.action + '<span class="sr-only">: ' + r.title + "</span></a></li>";
@@ -217,6 +219,68 @@
     return '<li class="due-row" data-meet>' + MEET + '<div class="due-t"><b>' + e.title + '</b><span class="due-s">' + on.toLocaleDateString("en-US", { weekday: "short" }) + " " + md(on) + ", " +
       on.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + " your time" + (was ? ", was " + was.toLocaleTimeString("en-US", time) : "") + "</span></div></li>";
   }
+  /* A trainer is in no cohort, so the panel shows the picked week's dates for one of theirs: the one they last picked here
+     or on the desk (trainer-desk.js keeps it), else the newest. Until a week is picked, the page opens on the week the cohort is in. The dates only: there is no work of theirs to report. */
+  var DESK = { list: null, slug: "", week: 0 }, PICKED = "fde-desk:cohort";
+  var PLAIN = { tickets: "Tickets", pr: "Pull request", interview: "AI interview", design: "System design" };
+  async function askCohorts() {
+    DESK.list = [];
+    var K = window.FDE_KEEP, had = K && K.get("/trainer/cohorts");
+    if (had) takeCohorts(had.body);
+    try {
+      var token = window.FDE_ensureSession ? await window.FDE_ensureSession(false) : localStorage.getItem("fde_session");
+      if (!token || !window.FDE_RUN_URL) return;
+      var res = await fetch(window.FDE_RUN_URL.replace(/\/$/, "") + "/trainer/cohorts", { headers: { authorization: "Bearer " + token }, cache: "no-store" });
+      var body = res.ok && await res.json();
+      if (!body || !body.ok) return;
+      body.cohorts = (body.cohorts || []).map(function (c) { var x = Object.assign({}, c); delete x.zoom; return x; });   // the meeting link is never kept
+      if (K) K.put("/trainer/cohorts", body);
+      if (!had || JSON.stringify(had.body) !== JSON.stringify(body)) takeCohorts(body);
+    } catch (e) { return; }
+  }
+  function takeCohorts(body) {
+    DESK.list = (body.cohorts || []).filter(function (c) { return /^\d{4}-\d{2}-\d{2}$/.test(c.start || ""); })
+      .sort(function (a, b) { return a.start < b.start ? 1 : a.start > b.start ? -1 : a.slug < b.slug ? 1 : -1; });
+    var kept = ""; try { kept = sessionStorage.getItem(PICKED); } catch (e) { /* private mode */ }
+    pickCohort(DESK.list.some(function (c) { return c.slug === kept; }) ? kept : (DESK.list[0] || {}).slug);
+  }
+  function mondayOf(slug) {
+    var p = DESK.list.filter(function (c) { return c.slug === slug; })[0].start.split("-"), mon = new Date(+p[0], p[1] - 1, +p[2]);
+    mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    return mon;
+  }
+  function pickCohort(slug) {
+    if (!slug) return;
+    DESK.slug = COHORT = slug;
+    DESK.week = Math.min(10, Math.max(1, Math.floor((Date.now() - mondayOf(slug)) / 6048e5) + 1));
+    leadHalf();
+    if (picked) drawDue(); else select(DESK.week, { auto: true });
+  }
+  function drawDesk(box) {
+    if (!DESK.list) askCohorts();
+    var c = DESK.list.filter(function (x) { return x.slug === DESK.slug; })[0], CD = window.FDE_COHORT_DAYS;
+    box.hidden = !c || !CD || !CD.week;
+    if (box.hidden) return;
+    var mon = mondayOf(c.slug);
+    mon.setDate(mon.getDate() + 7 * (selected - 1));
+    var next = new Date(mon), w = CD.week(c.slug, +mon), kit = window.FDE_CLASS_LINK;
+    next.setDate(mon.getDate() + 7);
+    var met = kit && kit.calendar ? kit.calendar(c).events.filter(function (e) { return e.at >= +mon && e.at < +next; }) : [];
+    document.getElementById("due-week").innerHTML = "Week " + selected + (DESK.list.length > 1 ? ' <select class="due-co" id="due-co" aria-label="Cohort">' + DESK.list.map(function (x) {
+      return '<option value="' + esc(x.slug) + '"' + (x === c ? " selected" : "") + ">" + esc(x.label || x.slug) + "</option>";
+    }).join("") + "</select>" : ", " + esc(c.label || c.slug));
+    document.getElementById("due-list").innerHTML = met.map(meetingRow).join("") + window.FDE_DEADLINES.rows(null, w.on, w).map(function (r) {
+      var title = PLAIN[r.key] || "Week " + w.first.week + " pull request";
+      return '<li class="due-row" data-due="' + r.key + '">' + dueIcon(r.key) + '<div class="due-t"><b>' + title + '</b><span class="due-s">' + r.when + "</span></div></li>";
+    }).join("");
+    document.getElementById("due-done").innerHTML = "";
+    var pick = document.getElementById("due-co");
+    if (pick) pick.addEventListener("change", function () {
+      try { sessionStorage.setItem(PICKED, pick.value); } catch (e) { /* private mode */ }
+      pickCohort(pick.value);
+      document.getElementById("due-co").focus({ preventScroll: true });
+    });
+  }
   function drawDue() {
     var box = document.getElementById("hub-due"), D = window.FDE_DEADLINES, go = document.getElementById("hub-continue");
     if (!box || !D) return;
@@ -225,6 +289,7 @@
     var w = weekDates(), show = !!w && !(me && STAFF[me.role]);
     box.hidden = !show;
     if (go) { go.classList.toggle("btn-primary", !show); go.classList.toggle("btn-quiet", show); }
+    if (me && STAFF[me.role] && me.role !== "qc") return drawDesk(box);
     if (!show) return;
     var work = me && window.FDE_WORK || null, focus = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-due]");
     var rows = D.rows(work, w.on, w), todo = rows.filter(function (r) { return r.state !== "done"; });
@@ -238,6 +303,7 @@
     if (back) back.focus({ preventScroll: true });
   }
   document.addEventListener("fde-work-known", drawDue);
+  document.addEventListener("fde-class-kit", function () { if (DESK.list) drawDue(); });   // it reads a cohort's marked days, and can load after them
 
   // class-link.js asks for the cohort once for the whole page and sets FDE_COHORT.
   document.addEventListener("fde-cohort", function () {
@@ -257,7 +323,7 @@
     var focused = document.activeElement && document.activeElement.id;
     tablist.innerHTML = strip(nd);
     panels.innerHTML = WEEKS.map(function (wk) { return weekSection(wk, nd); }).join("");
-    if (!picked) selected = nd ? nd.w : 1;
+    if (!picked) selected = DESK.week || (nd ? nd.w : 1);
     select(selected, { auto: true });
     if (focused && /^tab-w\d+$/.test(focused)) { var f = document.getElementById(focused); if (f) f.focus(); }
   }
@@ -362,7 +428,7 @@
   F.onJump = function (it) {
     var m = /^w(\d{2})d([1-5])$/.exec(it.id || "");
     if (!m) return;
-    if (linkable(+m[1], +m[2])) { location.href = it.id + ".html"; return; }
+    if (linkable(+m[1], +m[2])) { location.href = pageOf(it.id); return; }
     try { history.replaceState(null, "", "#" + it.id); } catch (e) { /* sandboxed */ }
     select(+m[1], { animate: true });
     requestAnimationFrame(function () { focusDay(it.id, true); });

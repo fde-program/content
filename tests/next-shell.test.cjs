@@ -11,8 +11,10 @@ const { execFileSync } = require("node:child_process");
 // every source under next/, including board/, context/ and the tools/ that generate the Day 1 page
 const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(html|css|js|cjs|json|md)$/.test(f));
 // pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads.
-// Five are retired and only forward (tests/next-client-delivery.test.cjs, tests/next-delivery.test.cjs and tests/next-alternatives.test.cjs check them).
-const FORWARDERS = ["alt-research.html", "alt-research-example.html", "client-delivery.html", "delivery-track.html", "estimating-delivery.html"];
+// Seven are retired and only forward (tests/next-client-delivery.test.cjs, tests/next-delivery.test.cjs,
+// tests/next-alternatives.test.cjs and tests/next-dropped-pages.test.cjs check them).
+const FORWARDERS = ["alt-research.html", "alt-research-example.html", "client-delivery.html", "delivery-track.html", "estimating-delivery.html",
+  "survey.html", "persona-communications.html"];
 const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep) && !FORWARDERS.includes(f));
 const css = read("shell.css");
 const mediaBase = JSON.parse(read(path.join("tools", "media.json"))).base || "";
@@ -357,7 +359,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   const ids = ["cl-switch", "cl-sw-p", "cl-sw-w", "cl-due", "cl-t-work", "cl-t-req", "cl-t-arch",
     "cl-menu", "cl-p-work", "cl-p-req", "cl-p-arch", "sim", "sim-ws", "sim-live", "cl-toasts", "client-arch",
     // this page's own sign-in and not-open-yet gate, over the workspace only
-    "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-gate-signin-btn", "cl-gate-retry", "cl-gate-retry-btn"];
+    "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-signin", "cl-gate-signin-btn", "cl-gate-retry", "cl-gate-retry-btn"];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), "client-lead.html must keep #" + id);
   for (const gone of ["cl-starter", "cl-bell", "cl-npanel", "cl-bar-r"]) assert.ok(!html.includes(gone), gone + " is gone from the page");
   assert.match(html, /<div class="sim-ws" id="sim-ws" data-pane="list" data-view="chat">/, "the workspace host");
@@ -367,7 +369,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   assert.ok(html.includes(built), "the requirements are what tools/build-client-lead.cjs writes from client-delivery-data.js (run it after editing the data)");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf("../assets/js/auth.js") < scripts.indexOf("../assets/js/ai-kit.js"));
-  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("client-lead.js"));
+  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("client-lead.js?v=3"));
   assert.ok(!scripts.includes("../assets/js/client-lead.js"), "the next/ page runs its own workspace script");
   const js = read("client-lead.js");
   assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");
@@ -638,4 +640,13 @@ test("Previous and Next say one word; Next toward a chapter's practice reads Pra
     assert.match(html, /<section class="step try" id="[^"]+" data-zone="[a-z]+"[^>]* data-path /, id + " has a practice step on the Next path");
     assert.doesNotMatch(html.match(/<section class="step try"[^>]*>/g).join(""), /data-core|\bcore\b/, id + ": a practice step is not a chapter");
   }
+});
+
+// For ten minutes after a publish a browser may hold the old script. An old lesson.js on a new page shows a saved note as
+// an empty box, and typing there replaced the note. A new address means the new page can't get the old script.
+test("AC-SWITCH-1: no page asks for lesson.js or client-lead.js at the address the old site used", () => {
+  const dir = path.join(__dirname, "..", "next"), pages = fs.readdirSync(dir).filter((f) => f.endsWith(".html"));
+  let seen = 0;
+  for (const f of pages) for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/<script src="((?:lesson|client-lead)\.js[^"]*)"/g)) { seen++; assert.match(m[1], /\.js\?v=\d+$/, f); }
+  assert.ok(seen >= 26, "the lesson pages and the client page");
 });

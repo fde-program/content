@@ -23,11 +23,12 @@ test("a normal week: tickets by the end of Tuesday, the pull request by Friday n
     ["tickets", "Write your tickets", "Due Tue 12/8", "Open tickets", "client-lead.html#requirements", false],
     ["pr", "Open your pull request", "Due Fri 12/11, noon", "Open it", "client-lead.html#requirements", false],
     ["interview", "AI interview", "Due Fri 12/11", "Start", "ai-interview.html", true],
-    ["design", "System design", "Due Fri 12/11", "Start", "system-design.html", true],
+    ["design", "System design", "Due Fri 12/11", "Start", "ai-interview.html?design", true],
   ]);
-  const undone = work({ total: 0, done: 0 }, "none");
+  const undone = work(HALF, "none");
   assert.equal(row(rows(undone, at(12, 8, 23, 59)), "tickets").state, "open");
   assert.equal(row(rows(undone, at(12, 9, 0, 0)), "tickets").state, "late");
+  assert.equal(row(rows(work({ total: 0, done: 0 }, "none"), at(12, 9, 0, 0)), "tickets").state, "open", "tickets still waiting for a verdict aren't called late");
   assert.equal(row(rows(undone, at(12, 11, 11, 59)), "pr").state, "open");
   assert.equal(row(rows(undone, at(12, 11, 12, 0)), "pr").state, "late");
   assert.equal(row(rows(undone, at(12, 11, 23, 59)), "interview").when, "Due Fri 12/11");
@@ -82,9 +83,10 @@ test("the Week 5 pages name no group's date outside that group's own hidden note
 
 test("each status says only what the service told us", () => {
   const now = at(12, 7), tickets = (t) => row(rows(work(t, null), now), "tickets"), pr = (p) => row(rows(work(null, p), now), "pr");
-  assert.deepEqual([tickets(HALF).status, tickets(HALF).state], ["2 of 4 done", "open"]);
-  assert.deepEqual([tickets(ALL).status, tickets(ALL).state], ["Tickets done", "done"]);
-  assert.deepEqual([tickets({ total: 0, done: 0 }).status, tickets({ total: 0, done: 0 }).state], ["None written yet", "open"], "none written isn't all done");
+  assert.deepEqual([tickets(HALF).status, tickets(HALF).state], ["2 of 4 signed off", "open"]);
+  assert.deepEqual([tickets(HALF).title, tickets({ total: 4, done: 3 }).title], ["Fix 2 tickets sent back", "Fix 1 ticket sent back"]);
+  assert.deepEqual([tickets(ALL).status, tickets(ALL).state], ["Tickets signed off", "done"]);
+  assert.deepEqual([tickets({ total: 0, done: 0 }).status, tickets({ total: 0, done: 0 }).state], ["None reviewed yet", "open"], "none reviewed isn't all signed off");
   assert.deepEqual([pr("merged").status, pr("merged").state], ["Pull request merged", "done"]);
   assert.deepEqual([pr("open").title, pr("open").status, pr("open").state], ["Merge your pull request", "Open, not merged yet", "open"]);
   assert.deepEqual([pr("closed").title, pr("closed").status, pr("closed").state], ["Open your pull request", "Closed without merging", "open"]);
@@ -108,6 +110,8 @@ test("late rows come first, then the nearest deadline", () => {
 });
 
 const LEARNER = { name: "Avery Quinn", role: "learner" };
+// 1 while next/open-weeks.js lists a batch with its own pages, else 0: only then does it ask which batch a login is in
+const LISTED = Number(/^window\.FDE_BATCHES = \[\{/m.test(require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/open-weeks.js"), "utf8")));
 const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "ai-ring.js", "open-weeks.js", "cohort-days.js", "deadlines.js", "hub-core.js", "hub.js"];
 const WEDNESDAY = at(12, 9);
 const route = (tickets, pr, read = true) => ({
@@ -122,13 +126,23 @@ const list = (hub) => hub.doc.querySelectorAll("#due-list .due-row").map((li) =>
 const line = (hub, key) => hub.doc.querySelector(`[data-due="${key}"] .due-s`).textContent;
 const asked = (hub) => hub.requests.filter((r) => r.url.endsWith("/me/progress")).length;
 
+test("AC-MORETIME-5: every deadline row starts with its icon, 2480's Week 4 pull request on January 4 too", async () => {
+  const hub = await openPage("next/index.html", {
+    run: SCRIPTS.slice(0, -1).concat("class-link.js", "hub.js"), now: new Date(2027, 0, 4, 9).getTime(), identity: LEARNER,
+    answer: (path) => (path === "/me/class-link" ? { ok: true, cohort: "2480", link: null } : undefined),
+  });
+  await hub.settle();
+  assert.deepEqual(hub.doc.querySelectorAll("#due-list .due-row").map((li) => [li.getAttribute("data-due"), li.children[0].tagName.toLowerCase()]),
+    ["early", "tickets", "pr", "interview", "design"].map((key) => [key, "svg"]));
+});
+
 test("the learner's work reaches the list from the one request the page already makes", async () => {
   const hub = await openHub(route(HALF, "merged"));
   await hub.settle();
   assert.equal(asked(hub), 1);
   assert.deepEqual({ ...hub.window.FDE_WORK, tickets: { ...hub.window.FDE_WORK.tickets } }, { week: 4, tickets: HALF, pr: "merged" });
   assert.deepEqual(list(hub), [["tickets", "late"], ["interview", "open"], ["design", "open"]]);
-  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 done");
+  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 signed off");
   assert.deepEqual(hub.doc.querySelectorAll("#due-done li").map((li) => li.textContent), ["Pull request merged"]);
 });
 
@@ -163,7 +177,7 @@ test("the Your progress page passes its answer on, work included, and an answer 
   await hub.settle();
   const tell = (detail) => hub.doc.dispatch("fde-ai-today", { detail });
   tell({ ai: null, cloud: "aws" });
-  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 done");
+  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 signed off");
   assert.equal(JSON.parse(hub.window.sessionStorage.getItem("fde_ai_today")).work.tickets.done, 2);
 
   hub.window.FDE_WORK = undefined;
@@ -180,7 +194,7 @@ test("the Your progress page passes its answer on, work included, and an answer 
   assert.equal(JSON.parse(later.window.sessionStorage.getItem("fde_ai_today")).work.tickets.done, 4);
 });
 
-test("learners and signed-out visitors get the panel and its one solid button; QC, trainers and admins get only the days", async () => {
+test("learners and signed-out visitors get the panel and its one solid button; QC gets only the days", async () => {
   const solid = (hub) => hub.doc.querySelectorAll("main .btn-primary, main .due-next").map((a) => a.id || a.closest(".due-row").getAttribute("data-due"));
   for (const identity of [LEARNER, null]) {
     const hub = await openHub(route(HALF, null), { identity });
@@ -189,7 +203,7 @@ test("learners and signed-out visitors get the panel and its one solid button; Q
     assert.deepEqual(solid(hub), ["tickets"]);
     if (!identity) { assert.equal(asked(hub), 0); assert.equal(line(hub, "tickets"), "Was due Tue 12/8"); }
   }
-  for (const role of ["qc", "trainer", "admin"]) {
+  for (const role of ["qc"]) {
     const hub = await openHub(route(HALF, null), { identity: { name: "Staff Test", role } });
     await hub.settle();
     assert.equal(hub.doc.getElementById("hub-due").hidden, true, role);
@@ -243,9 +257,9 @@ test("a holiday week reads the cohort's own dates once they are known", async ()
   for (const run of [late, early]) {
     const hub = await openHub(undefined, { now: at(12, 22), answer, run });
     await hub.settle(); await hub.settle();
-    assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 done");
+    assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 signed off");
     assert.equal(line(hub, "interview"), "Due the week's last class day");
-    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1, "asked once");
+    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1 + LISTED, "asked once for the class link, and once for the batch while open-weeks.js lists one");
   }
 });
 
@@ -255,6 +269,8 @@ test("the strip: weeks near the learner's own show ticks, other open weeks are n
   const sizes = () => hub.doc.querySelectorAll("#wk-tabs .wk-tab").map((t) => t.getAttribute("data-size"));
   assert.deepEqual(sizes(), ["small", "wide", "wide", "wide", ...Array(6).fill("locked")]);
   assert.ok(hub.doc.querySelector("#tab-w1 .tab-ok"), "a finished narrow week has its tick");
+  for (const w of [2, 3]) assert.ok(hub.doc.querySelector(`#tab-w${w} .tab-ok`) && !hub.doc.querySelector(`#tab-w${w} .tab-ticks`), `finished Week ${w} has its check at full width`);
+  assert.ok(hub.doc.querySelector("#tab-w4 .tab-ticks") && !hub.doc.querySelector("#tab-w4 .tab-ok"), "a week still going keeps its bars");
   assert.match(hub.doc.getElementById("tab-w5").textContent, /^Week 5, opens soon/);
   assert.equal(hub.doc.getElementById("tab-w5").getAttribute("title"), "Week 5, opens soon");
   assert.match(hub.doc.getElementById("tab-w8").textContent, /AI Observability$/, "the full phase name stays for screen readers");
@@ -279,4 +295,54 @@ test("the page follows the learner's next day until they pick a week", async () 
   const linked = await openHub(undefined, { hash: "#week-2" });
   finish(linked, 3);
   assert.equal(linked.doc.querySelector('#wk-tabs [aria-selected="true"]').getAttribute("data-w"), "2", "a linked week stays");
+});
+
+/* Charles, Dec 30: "even as a trainer. I should still see like overall deadlines and dates that come up in that right panel". */
+const COHORTS = { ok: true, cohorts: [
+  { slug: "2456", label: "2456", start: "2026-12-07", holidays: [] },
+  { slug: "2480", label: "2480", start: "2026-12-07", holidays: [], events: [{ date: "2027-01-04", kind: "qc", time: "09:00", zone: "America/New_York" }] },
+  { slug: "2463", label: "2463" }] };
+const asTrainer = (stored = {}) => openHub(undefined, { now: new Date(2026, 11, 30, 15).getTime(), identity: { name: "Trainer One", role: "trainer" }, run: SCRIPTS.concat("class-link.js"),
+  answer: (path) => (path === "/trainer/cohorts" ? COHORTS : undefined), ...stored });
+const dates = (hub) => hub.doc.querySelectorAll("#due-list .due-row").map((li) => li.querySelector("b").textContent + ", " + li.querySelector(".due-s").textContent);
+
+test("AC-HOME-TRAINER: a trainer sees the picked week's dates for their cohort, a closed week's too, with nothing marked done or late", async () => {
+  const hub = await asTrainer();
+  await hub.settle(); await hub.settle();
+  assert.equal(hub.doc.getElementById("hub-due").hidden, false);
+  hub.doc.getElementById("tab-w5").click();
+  const qc = new Date("2027-01-04T14:00:00Z").toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  assert.deepEqual(dates(hub), ["QC meeting, Mon 1/4, " + qc + " your time", "Week 4 pull request, Due Mon 1/4, end of day", "Tickets, Due Wed 1/6", "Pull request, Due Fri 1/8, noon", "AI interview, Due Fri 1/8", "System design, Due Fri 1/8"]);
+  assert.equal(hub.doc.querySelectorAll("#hub-due a, #hub-due [data-state], #due-done li").length, 0);
+  assert.match(hub.doc.getElementById("due-week").textContent, /^Week 5 /);
+  hub.doc.getElementById("tab-w4").click();
+  assert.deepEqual(dates(hub).slice(0, 2), ["Tickets, Was due Mon 12/28", "Pull request, Due Mon 1/4, end of day"]);
+});
+
+const HUB = require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/hub.js"), "utf8");
+const keeping = (had) => ({ "hub.js": `window.KEPT = {}; window.FDE_KEEP = { get: () => (${JSON.stringify(had)}), put: (n, b) => { window.KEPT[n] = JSON.stringify(b); }, ahead: async () => {}, clear() {} };\n` + HUB });
+
+test("AC-HOME-TRAINER: what the tab keeps of the cohorts has no meeting link in it", async () => {
+  const hub = await asTrainer({ files: keeping(null), answer: (path) => (path === "/trainer/cohorts" ? { ok: true, cohorts: COHORTS.cohorts.map((c) => ({ ...c, zoom: "https://example.zoom.us/j/000" })) } : undefined) });
+  await hub.settle(); await hub.settle();
+  assert.match(hub.window.KEPT["/trainer/cohorts"], /"slug":"2480"/);
+  assert.doesNotMatch(hub.window.KEPT["/trainer/cohorts"], /zoom/);
+});
+
+test("AC-HOME-TRAINER: dates drawn from the last read still show the marked days, though what reads them loads later", async () => {
+  const hub = await asTrainer({ files: keeping({ at: 0, body: COHORTS }), answer: () => new Promise(() => {}) });
+  hub.doc.getElementById("tab-w5").click();
+  assert.match(dates(hub)[0], /^QC meeting, Mon 1\/4/);
+  const first = await asTrainer({ files: keeping({ at: 0, body: { ok: true, cohorts: [COHORTS.cohorts[1]] } }), answer: () => new Promise(() => {}), now: new Date(2027, 0, 4, 8).getTime() });
+  assert.match(dates(first)[0], /^QC meeting, Mon 1\/4/, "with nothing pressed");
+});
+
+test("AC-HOME-TRAINER: another cohort keeps its own dates, a cohort with no start isn't offered, and the pick is the desk's", async () => {
+  const hub = await asTrainer();
+  await hub.settle(); await hub.settle();
+  const pick = () => hub.doc.getElementById("due-co");
+  assert.deepEqual(pick().querySelectorAll("option").map((o) => o.textContent), ["2480", "2456"]);
+  pick().value = "2456"; pick().dispatch("change");
+  assert.deepEqual(dates(hub).slice(0, 2), ["Tickets, Was due Tue 12/29", "Pull request, Due Fri 1/1, noon"].slice(0, 2));
+  assert.equal(hub.window.sessionStorage.getItem("fde-desk:cohort"), "2456");
 });

@@ -29,6 +29,7 @@
     banner: '<path d="M4 10v4l3 .5V9.5zM7 9.5 18 5v14L7 14.5"/><path d="M9 15l1 4.5h2.5L12 16"/>',
     next: '<path d="m9 5 7 7-7 7"/>',
     done: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     out: '<path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/>'
   };
   function ic(n) { return '<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + I[n] + "</svg>"; }
@@ -48,6 +49,15 @@
     }
     return out;
   }
+  /* The date of each of the 50 program days when days off are made up (makeup-days.js): a crunched day's lessons share a
+     date, and the last week counts back from the end date. */
+  function madeUp(c) {
+    var MU = root.FDEMakeUp, p = MU.plan(c.start, c.holidays || [], c.shiftedDays, MU.RULES.ltm), out = [], end = p.weeks[DAYS / 5].days, i;
+    p.days.forEach(function (d) { p.on[d].forEach(function (n) { out[n - 1] = d; }); });
+    for (i = 0; i < 5; i++) out[DAYS - 5 + i] = end[Math.max(0, end.length - 5 + i)] || p.last;
+    for (i = DAYS - 1; i >= 0; i--) if (!out[i]) out[i] = out[i + 1]; // a lesson its week can't hold
+    return out;
+  }
   function wk(d) { return Math.ceil(d / 5); }
   function dIn(d) { return ((d - 1) % 5) + 1; }
   function dayName(d) { return "Week " + wk(d) + ", Day " + dIn(d); }
@@ -56,12 +66,12 @@
   function sectionOf(w) { for (var i = 0; i < SECTIONS.length; i++) if (w >= SECTIONS[i].a && w <= SECTIONS[i].b) return SECTIONS[i]; return SECTIONS[SECTIONS.length - 1]; }
 
   /* ---- state ---- */
-  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, leadSeq: 0, leadWait: false, noCohorts: false, pending: null, counts: null, week: {}, load: "loading", why: "", saving: {}, mailUnsure: {} };
+  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, leadSeq: 0, leadWait: false, noCohorts: false, pending: null, counts: null, week: {}, load: "loading", why: "", saving: {}, mailUnsure: {}, needPage: 0, needPer: 8 };
   function TL() { return root.FDETrainerLeads || null; }
   function leadOf(id) { return TL() ? TL().forLearner(S.lead, id) : { changes: [], escalations: [], markers: [], scope: false }; }
 
   function cohortRec() { return S.cohorts.find(function (c) { return c.slug === S.cohort; }) || null; }
-  function schedOf(c) { return c && c.start && ISO.test(c.start) ? schedule(c.start, Array.isArray(c.holidays) ? c.holidays : []) : null; }
+  function schedOf(c) { return !c || !ISO.test(c.start || "") ? null : root.FDEMakeUp && Array.isArray(c.shiftedDays) ? madeUp(c) : schedule(c.start, c.holidays || []); }
   function sched() { return schedOf(cohortRec()); }
   function schedFor(slug) { return schedOf(S.cohorts.find(function (c) { return c.slug === slug; }) || null); }
   function todayDay(sch) { var n = 0; sch.forEach(function (d, i) { if (d <= S.today) n = i + 1; }); return n; }
@@ -92,7 +102,7 @@
   /* Class days since the learner last finished anything: weekends and holidays don't count. */
   function idle(l, sch) {
     if (!l.lastActive) return null;
-    return sch.filter(function (d) { return d > l.lastActive && d <= S.today; }).length;
+    return sch.filter(function (d, i) { return d > l.lastActive && d <= S.today && d !== sch[i - 1]; }).length;
   }
   /* Day percent (Dec 9): GET /trainer/overview gives dayPct, { "w01d2": 85 } for days
      a learner has read part of (fde-backend PR 65). Owner, Dec 9: "80% counts", so for pace a day at 80% or more
@@ -172,7 +182,7 @@
      (GET /trainer/learner/progress weeks[].pr; GET /trainer/overview weekPrs). There is no trainer
      review step yet, so a merged PR shows as Merged, not Reviewed (Charles, Dec 9: Friday review is
      Codex and his own read). The roster column and the Client work tab now read each learner's
-     dev-to-main PR from trainer-final-pr.js; this map stays for Week by week on Overview. */
+     dev-to-main PR from trainer-final-pr.js, and Week by week asks prOf for the same. */
   var PR_WORD = { merged: ["merged", "Merged"], open: ["submitted", "PR open"], closed: ["late", "Closed, not merged"], unknown: ["late", "Status unknown"] };
   function weekOf(day) { return day ? Math.ceil(day / 5) : 0; }
   function workState(prs, wk, cur) {
@@ -194,15 +204,6 @@
     var st = workState(prs, wk, cur);
     return { html: '<span class="wst" data-s="' + st.s + '">W' + wk + ": " + esc(st.w) + "</span>", state: prs[wk] || "" };
   }
-  function prMap(prog) {
-    var m = {};
-    (prog.weeks || []).forEach(function (w) { if (w.pr) m[w.week] = w.pr.state || "unknown"; });
-    return m;
-  }
-  function prLink(pr) {
-    var t = esc(pr.title || ("Pull request " + pr.number));
-    return /^https:\/\/github\.com\//.test(String(pr.url || "")) ? '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">' + t + "</a>" : t;
-  }
   function finalOf(l, w, cur) {
     var FP = root.FDETrainerFinalPR;
     if (!FP || !FP.weekState || (FP.readState && FP.readState(l.cohort, cur) === "none")) return null;
@@ -216,30 +217,57 @@
     var w = { approved: "Signed off", changes_requested: "Changes asked for", rejected: "Not signed off" }[so.decision] || String(so.decision || "");
     return w + (so.overridden ? " (trainer decision)" : "");
   }
-  function weeksHTML(prog, l) {
-    if (!prog) return '<p class="dk-muted">Loading their weeks…</p>';
-    if (prog.fail) return '<p class="dk-muted">' + esc(prog.fail) + "</p>";
-    var list = (prog.weeks || []).slice().reverse(), prs = prMap(prog);
-    if (!list.length) return '<p class="dk-muted">No weeks yet.</p>';
-    return list.map(function (w) {
-      var t = w.tickets || {}, by = t.byKind || {}, ai = w.ai || {}, cur = w.week === prog.week;
-      var iv = cur && scored(l) ? '<span class="wk-s">' + ic("mic") + (l.weeklyInterviewDone ? "<b>Interview done</b>" : '<span class="dk-muted">No interview</span>') + "</span>" : "";
-      // The week's dev-to-main PR from the roster's final PR read when it has that week, and a way into
-      // its review on Client work (files, viewer, Monday questions) so no tab is a dead end.
-      var FP = root.FDETrainerFinalPR, wait = prRead(l, w.week) === "wait", fw = wait ? null : finalOf(l, w.week, prog.week);
-      var st = wait ? null : fw || (w.pr || scored(l) ? workState(prs, w.week, prog.week) : null);
-      var prLine = wait ? '<span class="dk-muted">Checking…</span>' : fw ? '<span class="wst" data-s="' + esc(fw.s) + '">' + esc(fw.w) + "</span>" + (fw.number ? " #" + esc(fw.number) : "") :
-        (w.pr ? prLink(w.pr) + ", " + esc((PR_WORD[w.pr.state] || PR_WORD.unknown)[1]) : '<span class="dk-muted">None read from their fork' + (cur ? " yet." + (scored(l) ? " Due Friday." : "") : ".") + "</span>");
-      var body = "<h4>Pull request into main</h4><p>" + prLine + (FP ? ' <button type="button" class="linkish" data-go-pr="' + w.week + '">Review the PR</button>' : "") + "</p>" +
-        "<h4>Tickets</h4><p>" + (t.total ? esc(t.done + " of " + t.total + " done: " + plural(by.task || 0, "task", "tasks") + ", " + plural(by.requirement || 0, "requirement", "requirements") + ", " + plural(by.user_story || 0, "user story", "user stories")) : '<span class="dk-muted">None on their lead page.</span>') + "</p>" +
-        "<h4>Client sign-off</h4><p>" + (w.signoff ? esc(signoffWord(w.signoff)) + (w.signoff.summary ? ": " + esc(w.signoff.summary) : "") : '<span class="dk-muted">Not yet.</span>') + "</p>" +
-        "<h4>AI use</h4><p>" + esc(plural(ai.n || 0, "request", "requests")) + (ai.usd ? ", about $" + Number(ai.usd).toFixed(2) : "") + "</p>";
-      return '<details class="wk"' + (cur ? " open" : "") + '><summary><b>Week ' + w.week + "</b>" + iv +
-        '<span class="wk-s">' + ic("scope") + (t.total ? '<b class="num">' + esc(t.done + "/" + t.total) + "</b> tickets" : '<span class="dk-muted">No tickets</span>') + "</span>" +
-        '<span class="wk-s">' + ic("spark") + '<b class="num">' + esc(ai.n || 0) + "</b> AI</span>" +
-        (st ? '<span class="wst" data-s="' + esc(st.s) + '">' + esc(st.w) + "</span>" : "") + "</summary>" +
-        '<div class="wk-b">' + body + "</div></details>";
-    }).join("");
+  /* Week by week: a row a week, newest first, up to the class's week or theirs if they are ahead. The days come from the
+     roster, so they show while the rest is read. tix: each week's ticket verdicts, read when the list is opened. */
+  function weeksHTML(prog, l, lt, tix) {
+    var ok = prog && !prog.fail, cur = ok ? prog.week || 0 : lt ? wk(lt) : 0, list = (ok && prog.weeks) || [];
+    var last = Math.max.apply(null, [cur, wk(reachOf(l))].concat(list.map(function (w) { return w.week; }))), rows = "";
+    var why = !prog ? (last ? "" : "Loading their weeks…") : prog.fail || (last ? "" : "No weeks yet.");
+    for (var w = last; w > 0; w--) rows += weekRow(w, cur, prog, l, lt, tix || {});
+    return (why ? '<p class="dk-muted">' + esc(why) + "</p>" : "") + (rows ? '<table class="wks"><caption class="vh">Week by week</caption><thead><tr><th scope="col">Week</th><th scope="col">Days</th><th scope="col">Pull request</th><th scope="col">Tickets</th><th scope="col">Lesson AI</th><th scope="col"><span class="vh">Review</span></th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<p class="dk-muted">A check is a finished day. A part-read day shows its percent, and 80% or more counts as finished for pace.</p>' : "");
+  }
+  function weekRow(w, cur, prog, l, lt, tix) {
+    var row = ((prog && prog.weeks) || []).find(function (x) { return x.week === w; }), ai = (row && row.ai) || {}, money = (root.FDETrainerAI || {}).spent || function (v) { return "$" + Number(v || 0).toFixed(2); };
+    var cell = function (name, html) { return '<td data-l="' + name + '"><span>' + html + "</span></td>"; };
+    return '<tr><th scope="row">Week ' + w + (w === cur ? ' <span class="wks-now">Now</span>' : "") + "</th>" + cell("Days", daysHTML(l, w, lt)) +
+      cell("Pull request", prHTML(prOf(l, w, cur, prog), w < cur) || dim("Checking…")) + cell("Tickets", ticketsHTML(tix[w], row && row.tickets)) +
+      cell("Lesson AI", !prog ? bone("s") : prog.fail ? dim("Couldn’t load") : ai.n || ai.usd ? '<b class="num">' + esc(money(ai.usd)) + "</b> " + dim(esc(plural(ai.n || 0, "request", "requests"))) : dim("None")) +
+      "<td>" + (root.FDETrainerFinalPR ? '<button type="button" class="btn btn-quiet btn-sm" data-go-pr="' + w + '">Review<span class="vh"> Week ' + w + "</span></button>" : "") + "</td></tr>";
+  }
+  function daysHTML(l, w, lt) {
+    var h = "", o = openedSet(l);
+    for (var i = 1; i <= 5; i++) {
+      var d = (w - 1) * 5 + i, done = d <= (l.furthestDay || 0), p = done ? 0 : pctOf(l, d), st = done ? "done" : p ? "part" : o[d] ? "open" : "";
+      h += '<span class="wks-d' + (d === lt ? " now" : "") + '"' + (st ? ' data-s="' + st + '"' : "") + ">" + (done ? ic("check") : p ? p + "%" : "D" + i) +
+        '<span class="vh"> Day ' + i + (d === lt ? ", today" : "") + (done ? ", finished" : p ? ", part read" : st ? ", opened, not finished" : l.daysOpened == null ? ", not finished" : ", not opened") + ". </span></span>";
+    }
+    return h;
+  }
+  /* A ticket's verdict comes by email (the ticket-counts read). Only a service without that read falls back to the lead's list. */
+  function ticketsHTML(x, old) {
+    if (!x || x === "wait") return bone("s");
+    if (x === "failed") return dim("Couldn’t load");
+    if (x === "gone") return old && old.total ? '<b class="num">' + esc(old.done + " of " + old.total) + "</b> signed off" : dim("None yet");
+    return !x.approved && !x.sentBack ? dim("None yet") : '<b class="num">' + esc(x.approved) + "</b> signed off" + (x.sentBack ? ', <b class="num">' + esc(x.sentBack) + "</b> sent back" : "");
+  }
+  function dim(x) { return '<span class="dk-muted">' + x + "</span>"; }
+  /* A pull request's state and number. Empty while it is being read. */
+  function prHTML(pr, past) {
+    if (pr.state === "loading") return "";
+    if (pr.state === "failed") return dim("Couldn’t load");
+    if (pr.state === "none") return dim("None yet");
+    if (pr.state === "missing") return dim(esc(pr.words || (past ? "Not in" : "Not yet")));
+    return "<span>" + esc(PR_WORD[pr.state][1].replace("PR open", "Open")) + "</span> " + (!pr.number ? "" : pr.url ? '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">#' + esc(pr.number) + ic("out") + '<span class="vh"> on GitHub</span></a>' : "<b>#" + esc(pr.number) + "</b>");
+  }
+  async function loadTickets(l, ctx) {
+    if (!S.bridge || !S.bridge.api || !TL() || !l.cohort) return;
+    await Promise.all(ctx.weeks().filter(function (w) { return !ctx.tix[w]; }).map(async function (w) {
+      ctx.tix[w] = "wait";
+      var res = await S.bridge.api("/trainer/ticket-counts?cohort=" + encodeURIComponent(l.cohort) + "&week=" + w);
+      ctx.tix[w] = res.ok ? TL().verdictRow(res.data, l.id) || "failed" : res.status === 404 ? "gone" : "failed";
+      ctx.draw();
+    }));
   }
   async function loadProgress(l, ctx) {
     if (!S.bridge || !S.bridge.api) return;
@@ -293,6 +321,7 @@
     if (b.week) b.week.innerHTML = v.week;
     S.el.innerHTML = v.main;
     bind();
+    fitNeeds();
     if (focus) focusBack(focus);
     if (S.panel) S.panel();
     if (root.FDETrainerReport) root.FDETrainerReport.sync();
@@ -305,7 +334,7 @@
     return a && a.closest && a !== S.el && places().some(function (p) { return p.contains(a); }) ? a : null;
   }
   function focusBack(old) {
-    var key = ["id", "data-roster", "data-go", "data-open"].find(function (k) { return old.hasAttribute(k); }), inList = !!old.closest(".dk-nd");
+    var key = ["id", "data-roster", "data-go", "data-open", "data-pg"].find(function (k) { return old.hasAttribute(k); }), inList = !!old.closest(".dk-nd");
     var on = function (list) { return list.find(function (x) { return !x.hasAttribute("disabled") && x.getAttribute("data-slug") === old.getAttribute("data-slug"); }); };
     var n = key && on(all("[" + key + "]").filter(function (x) { return x.getAttribute(key) === old.getAttribute(key) && !!x.closest(".dk-nd") === inList; }));
     (n || on(all(".icon-btn[data-go]")) || desk()).focus({ preventScroll: true });
@@ -478,7 +507,7 @@
     return '<div class="dk-bd-scroll" aria-busy="true"><div class="dk-bd">' + [0, 5].map(function (from) { return '<div class="dk-week"><div class="dk-wl">' + bone("s") + '</div><div class="dk-days">' + days(from) + "</div></div>"; }).join("") + "</div></div>";
   }
   function needsWaitHTML() {
-    return '<section class="dk-nd" aria-busy="true"><div class="dk-nd-in"><p class="vh">Loading who needs you.</p><div class="dk-nd-h">' + bone("s") + "</div>" + "<ul>" + new Array(9).fill('<li class="dk-nd-r">' + bone("s") + bone("l") + "</li>").join("") + "</ul></div></section>";
+    return '<section class="dk-nd" aria-busy="true"><div class="dk-nd-h"><p class="vh">Loading who needs you.</p>' + bone("s") + '</div><div class="dk-nd-in"><ul>' + new Array(9).fill('<li class="dk-nd-r">' + bone("s") + bone("l") + "</li>").join("") + "</ul></div></section>";
   }
 
   /* Pull requests waiting for review are listed but put no mark on the circle. */
@@ -519,17 +548,52 @@
   function andWords(list) { return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
   function needsHTML(gs) {
     var on = gs.filter(function (g) { return g.t; });
-    if (!on.length) return "";
+    return on.length ? '<section class="dk-nd" aria-labelledby="dk-nd-h">' + needsIn(gs, on) + "</section>" : "";
+  }
+  function needsIn(gs, on) {
     var rows = needRows(on), many = gs.length > 1, rd = reads(on[0]), named = function (is) { return andWords(rd.filter(function (r) { return r.is === is; }).map(function (r) { return r.name; })); };
     var wait = named("wait"), failed = named("failed"), pr = rd[3].is, all = rd.every(function (r) { return r.is === "ok"; });
     var note = (failed ? failed.charAt(0).toUpperCase() + failed.slice(1) + " couldn’t be checked just now. " : "") +
       (pr === "all" ? "Pull requests aren’t checked for all cohorts at once. Pick one cohort to see its pull requests." : pr === "none" ? "Pull requests haven’t been checked. Reload the page to check them." : "");
     if (!rows.length && all) note = on.some(function (g) { return g.ls.length; }) ? "Everyone is on pace, with nothing waiting on you." : "No hidden learner has an open client lead flag.";
-    return '<section class="dk-nd" aria-labelledby="dk-nd-h"><div class="dk-nd-in"><h2 class="dk-nd-h" id="dk-nd-h">' +
+    var U = root.FDETrainerUI, at = U.pageOf(rows.length, S.needPer, S.needPage);
+    S.needPage = at.at;
+    return '<div class="dk-nd-h"><h2 id="dk-nd-h">' +
       (rows.length ? rows.length + (rows.length === 1 ? " needs" : " need") + " you" : all ? "No one needs you" : wait ? "Checking who needs you" : "Not everything was checked") + "</h2>" +
+      (wait && rows.length ? '<p class="dk-nd-wait">Still checking<span class="vh"> ' + wait + "</span></p>" : "") + U.pagerHTML(at, "learners who need you") + '</div><div class="dk-nd-in">' +
       (note ? '<p class="dk-nd-note">' + note.trim() + "</p>" : "") +
-      (rows.length ? "<ul>" + rows.map(function (r) { return needHTML(r, many); }).join("") + "</ul>" : "") +
-      (wait ? '<p class="' + (rows.length ? "dk-nd-wait" : "dk-nd-note") + '">Still checking<span' + (rows.length ? ' class="vh"' : "") + "> " + wait + "</span></p>" : "") + "</div></section>";
+      (rows.length ? "<ul>" + rows.slice(at.from, at.to).map(function (r) { return needHTML(r, many); }).join("") + "</ul>" : "") +
+      (wait && !rows.length ? '<p class="dk-nd-note">Still checking<span> ' + wait + "</span></p>" : "") + "</div>";
+  }
+  // Only a change of width can move the boards, and a phone's bar sliding away changes the height alone.
+  var refitAt = 0, refitW = 0;
+  function refit() {
+    if (root.innerWidth === refitW) return;
+    refitW = root.innerWidth;
+    root.clearTimeout(refitAt);
+    refitAt = root.setTimeout(function () { var was = focused(); fitNeeds(); if (was && was.isConnected === false) focusBack(was); }, 150);
+  }
+  function drawNeeds(nd) {
+    var gs = groups().filter(function (g) { return S.cohort !== ALL || g.ls.length || g.hid.length; });
+    tipHide();
+    nd.innerHTML = needsIn(gs, gs.filter(function (g) { return g.t; }));
+    bindRows(nd);
+  }
+  /* A page holds as many learners as fit beside the boards, five at least, so the list never stretches them and never
+     scrolls inside itself. Under 1200px it stands alone and a page holds eight. */
+  function fitNeeds() {
+    var nd = S.el.querySelector(".dk-nd"), boards = S.el.querySelector(".dk-boards"), per = 8;
+    if (!nd || nd.getAttribute("aria-busy") || !nd.querySelector("li")) return;
+    if (boards && root.matchMedia && root.matchMedia("(min-width: 1200px)").matches) {
+      S.needPer = Infinity; drawNeeds(nd);
+      var ul = nd.querySelector("ul"), top = ul.getBoundingClientRect().top - nd.getBoundingClientRect().top, li = Array.from(ul.children);
+      var full = ul.offsetHeight, tall = Math.max.apply(null, li.map(function (x) { return x.offsetHeight; }));
+      nd.style.display = "none";
+      var room = boards.offsetHeight - top - 8;
+      nd.style.display = "";
+      if (tall > 0) per = full <= room ? li.length : Math.max(5, Math.floor(room / tall));
+    }
+    S.needPer = per; drawNeeds(nd);
   }
   /* The row says the main reason only. The name is the control, the same one the roster table draws, and a press
      opens that learner's panel. Every reason is in its spoken label, shown on hover or focus, and in the panel. */
@@ -598,25 +662,29 @@
 
   function bind() {
     var sel = all("#dk-cohort")[0];
-    if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; remember(S.cohort); render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
+    if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; S.needPage = 0; remember(S.cohort); render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
     all("#dk-sched, #dk-sched2").forEach(function (b) { b.addEventListener("click", function () { openSetup({ slug: S.cohort, from: b }); }); });
     all("[data-go]").forEach(function (b) { b.addEventListener("click", function () { goWeek(b); }); });
     all("[data-again]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.again) S.bridge.again(); }); });
-    S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus")), b.getAttribute("data-tab") || null); }); });
+    bindRows(S.el);
+    tipEscape();
+    var bn = all("#dk-banner")[0];
+    if (bn) bn.addEventListener("click", function () { TL().openBanner(document, S.bridge.api, cohortRec(), bn); });
+    all("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
+  }
+  // The names and circles in a box: a press opens the learner, a hover or focus says why they need you.
+  function bindRows(box) {
+    box.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus")), b.getAttribute("data-tab") || null); }); });
     // Charles, Dec 10: "it hovers the short details then when you click it opens their panel like it would on the
     // name in the roster". Hover or keyboard focus shows the reason beside the circle; a click goes through
     // openLearner, the same call the roster's names make.
-    S.el.querySelectorAll("[data-tip]").forEach(function (b) {
+    box.querySelectorAll("[data-tip]").forEach(function (b) {
       b.addEventListener("mouseenter", function () { tipShow(b); });
       b.addEventListener("focus", function () { tipShow(b); });
       b.addEventListener("mouseleave", tipHide);
       b.addEventListener("blur", tipHide);
       b.addEventListener("click", tipHide);
     });
-    tipEscape();
-    var bn = all("#dk-banner")[0];
-    if (bn) bn.addEventListener("click", function () { TL().openBanner(document, S.bridge.api, cohortRec(), bn); });
-    all("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
   }
 
   /* ---- dialogs ---- */
@@ -648,35 +716,6 @@
     if (!m) return null;
     var o = {}; o[m[1]] = m[2]; return o;
   }
-  /* "Their repo", on Client work: the fork link a learner gave the
-     platform, read by the backend (GET /trainer/leads/learner, forks[]). Commits ahead and
-     open pull requests are the only numbers it has; nothing here is guessed. */
-  var CLIENT_NAME = { "juniper-vale": "Juniper Vale", "morrowfield": "Morrowfield" };
-  var FORK_WHY = {
-    not_found: "Their fork can't be found. It may be private, renamed or deleted.",
-    private: "Their fork is private, so you can't see it.",
-    not_a_fork: "What they linked isn't a fork of this project.",
-    rate_limited: "GitHub isn't answering right now.",
-    github_unavailable: "GitHub isn't answering right now."
-  };
-  var REPO_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
-  function repoHTML(d) {
-    if (!d || !Array.isArray(d.forks)) return '<p class="dk-muted">Their fork can’t be read right now.</p>';
-    var fs = d.forks;
-    if (!fs.length) return '<p class="dk-muted">No fork linked yet.</p>';
-    return fs.map(function (x) {
-      var repo = String(x.repo || ""), link = REPO_RE.test(repo) ? '<a href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener noreferrer">' + esc(repo) + "</a>" : esc(repo);
-      var pulls = Array.isArray(x.pulls) ? x.pulls : [];
-      var h = '<div class="dk-repo"><p class="dk-repo-n">' + (CLIENT_NAME[x.client] ? esc(CLIENT_NAME[x.client]) + ": " : "") + link + "</p>";
-      if (!x.readable) return h + '<p class="dk-muted">' + esc(FORK_WHY[x.reason] || FORK_WHY.github_unavailable) + "</p></div>";
-      h += '<p class="dk-muted">Forked from the brownfield project. Only they push here; the original stays locked.</p>' +
-        '<dl class="dk-cw-stats"><div><dt>Commits ahead of the original</dt><dd>' + (Number(x.aheadBy) || 0) + "</dd></div><div><dt>Open pull requests</dt><dd>" + pulls.length + "</dd></div></dl>";
-      if (pulls.length) h += '<ul class="dk-cw-l">' + pulls.map(function (pr) {
-        return "<li>#" + (Number(pr.number) || 0) + " " + esc(pr.title) + ' <span class="dk-muted">' + esc(pr.head) + " into " + esc(pr.base) + "</span></li>";
-      }).join("") + "</ul>";
-      return h + "</div>";
-    }).join("");
-  }
   // The roles a login can have (backend MANAGED_LOGIN_ROLES), as the Add login form names them.
   var ROLE_CHOICES = [["learner", "Learner"], ["qc", "QC auditor (view only)"], ["practice", "Practice (not scored)"], ["trainer", "Trainer"]];
   var ROLE_EFFECT = {
@@ -695,29 +734,36 @@
   }
   function cohortWord(slug) { var c = S.cohorts.find(function (x) { return x.slug === slug; }); return c ? (c.label || c.slug) : (slug || "UAT"); }
   var ACC_MSG = '<p class="dk-muted ac-msg" role="status" aria-live="polite"></p>';
+  /* One card for both ways in, so Access stays three cards whether or not the login has an email. */
+  function signInHTML(acc) {
+    var mail = acc.email;
+    return '<section class="ld-blk ac"' + (mail ? ' id="dk-mail"' : "") + '><div class="ac-w"><h3' + (mail ? ' tabindex="-1"' : "") + '>Can’t sign in?</h3>' + (acc.reset ? "<p>Give them a new code yourself. It replaces the old one and signs them out.</p>" : "") +
+      (mail ? '<p id="dk-mail-is">They can sign in with ' + esc(mail) + ".</p>" : "") + '</div><div class="ac-a">' + (acc.reset ? '<button type="button" class="btn btn-quiet" data-do="reissue">Issue new code</button>' : "") +
+      (mail ? '<button type="button" class="btn btn-quiet" data-do="email">Remove email</button>' : "") + "</div>" +
+      (mail ? '<div class="dk-cf-ask" hidden><p id="dk-mail-q"></p><div class="dk-cf-acts"><button type="button" class="btn btn-quiet" data-mail="no" aria-describedby="dk-mail-q">Keep the email</button><button type="button" class="btn btn-quiet btn-danger" data-mail="yes">Remove email</button></div></div>' : "") +
+      '<p class="code-out" id="dk-code-out" hidden></p>' + ACC_MSG + "</section>";
+  }
   function accessHTML(l, acc) {
     var h = "", erase = l.role !== "trainer", hid = isHidden(l.id);
     if (acc.reset) {
       var lgRole = ((S.bridge && S.bridge.loginOf && S.bridge.loginOf(l.id)) || l).role || l.role;
       var meOwner = !!((S.bridge && S.bridge.you && S.bridge.you()) || {}).owner;
       var roles = ROLE_CHOICES.filter(function (r) { return r[0] !== "trainer" || meOwner || lgRole === "trainer"; });
-      h += '<section class="ld-blk ac"><div class="ac-w"><h3>Can’t sign in?</h3><p>Give them a new code yourself. It replaces the old one and signs them out.</p></div>' +
-        '<div class="ac-a"><button type="button" class="btn btn-quiet" data-do="reissue">Issue new code</button></div><p class="code-out" id="dk-code-out" hidden></p>' + ACC_MSG + "</section>" +
+      h += signInHTML(acc) +
         '<section class="ld-blk ac"><div class="ac-w"><h3 id="dk-role-h">Role</h3><p>Their code and saved work stay the same.</p></div>' +
         '<div class="ac-a"><select id="dk-role" aria-labelledby="dk-role-h" data-was="' + esc(lgRole) + '">' +
         roles.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === lgRole ? " selected" : "") + ">" + esc(r[1]) + "</option>"; }).join("") +
         '</select><button type="button" class="btn btn-quiet" data-do="role" disabled>Change role</button></div>' + ACC_MSG + "</section>";
     }
-    if (acc.email) h += '<section class="ld-blk ac ac-wide" id="dk-mail"><div class="ac-w"><h3 tabindex="-1">Email sign-in</h3><p>They can sign in with ' + esc(acc.email) + '.</p></div>' +
-        '<div class="ac-a"><button type="button" class="btn btn-quiet" data-do="email">Remove email</button></div>' +
-        '<div class="dk-cf-ask" hidden><p id="dk-mail-q"></p><div class="dk-cf-acts"><button type="button" class="btn btn-quiet" data-mail="no" aria-describedby="dk-mail-q">Keep the email</button><button type="button" class="btn btn-quiet btn-danger" data-mail="yes">Remove email</button></div></div>' + ACC_MSG + "</section>";
-    if (acc.hide || acc.reset || erase) h += '<section class="ld-blk ac ac-wide"><div class="ac-w"><h3>Remove access</h3><p>' +
+    if (!acc.reset && acc.email) h += signInHTML(acc);
+    if (acc.hide || acc.reset || erase) h += '<section class="ld-blk ac"><div class="ac-w"><h3>Remove access</h3><p>' +
         [acc.hide ? "Hide takes them off the desk." : "", acc.reset ? "Revoke stops their sign-in, and Logins can restore it." : "", erase ? "Delete can’t be undone." : ""].filter(Boolean).join(" ") + "</p></div>" +
         '<div class="ac-a">' + (acc.hide ? '<button type="button" class="btn btn-quiet" data-do="hide" data-hidden="' + (hid ? "1" : "0") + '">' + hideWord(hid) + "</button>" : "") +
         (acc.reset ? '<button type="button" class="btn btn-quiet" data-do="revoke">Revoke</button>' : "") +
         (erase ? '<button type="button" class="btn btn-quiet btn-danger" data-erase aria-label="Delete their data">Delete</button>' : "") + "</div>" + ACC_MSG + "</section>";
-    if (!acc.reset && !acc.hide) h += '<p class="dk-muted ac-wide">' + (erase ? "You can’t change this login’s code or role." : "You can’t change this login.") + "</p>";
-    if (acc.rollback) h += '<section class="ld-blk ac-wide"><h3>Roll back reading progress</h3><p>A point is saved each day they make progress. Rolling back saves what it replaces, so you can undo it here.</p>' +
+    if (!acc.reset && !acc.hide) h += '<p class="dk-muted">' + (erase ? "You can’t change this login’s code or role." : "You can’t change this login.") + "</p>";
+    h = '<div class="ac-row">' + h + "</div>";
+    if (acc.rollback) h += '<section class="ld-blk"><h3>Roll back reading progress</h3><p>A point is saved each day they make progress. Rolling back saves what it replaces, so you can undo it here.</p>' +
       '<p class="dk-muted" id="dk-sn-msg" role="status" aria-live="polite">Loading saved points…</p><ul class="lst" id="dk-snaps"></ul></section>';
     return '<div class="ac-grid">' + h + "</div>";
   }
@@ -760,24 +806,6 @@
     box.innerHTML = reportHTML(rep, l, gen && res.ok ? "New report made." : "");
     var nb = box.querySelector("[data-rep-gen]");
     if (nb) nb.addEventListener("click", function () { loadReport(d, l, true); });
-  }
-
-  function daysGridHTML(l, lt) {
-    if (l.daysOpened == null) return "";
-    var f = l.furthestDay || 0, o = openedSet(l), s = sectionOf(wk(Math.max(1, lt || reachOf(l) || 1))), rows = "", list = [];
-    for (var w = s.a; w <= s.b; w++) {
-      var cells = "";
-      for (var i = 1; i <= 5; i++) {
-        var d = (w - 1) * 5 + i, p = d <= f ? 0 : pctOf(l, d), st = d <= f ? "done" : p ? "part" : o[d] ? "open" : "";
-        if (st === "open" || st === "part") list.push(shortDay(d) + (p ? " (" + p + "%)" : ""));
-        cells += '<span class="dk-dc' + (d === lt ? " now" : "") + '"' + (st ? ' data-s="' + st + '"' : "") + (p ? ' style="--p:' + p / 100 + '"' : "") + "><span>D" + i + "</span>" + (p ? "<small>" + p + "%</small>" : "") +
-          '<span class="vh">' + (d === lt ? ", today" : "") + (st === "done" ? ", finished" : st === "part" ? ", " + p + " percent read" + (p >= COUNTS ? ", counts as finished for pace" : "") : st === "open" ? ", opened, not finished" : ", not opened") + "</span></span>";
-      }
-      rows += '<div class="dk-dg-wk"><span>Week ' + w + "</span>" + cells + "</div>";
-    }
-    return '<div class="dk-dg" role="group" aria-label="' + esc(s.name) + ', day by day">' + rows + "</div>" +
-      '<p class="dk-dg-line">' + (list.length ? "Opened, not finished: " + list.join(", ") + "." : f ? "Nothing opened past the days finished." : "Nothing opened yet.") + "</p>" +
-      '<p class="dk-muted">A percent is chapters reached plus checks answered. 80% or more counts as finished for pace. The site keeps which days were opened and how far in, not when or for how long.</p>';
   }
 
   function hasStarted(l) {
@@ -883,12 +911,10 @@
     var from = (w - 1) * 5 + 1, f = l.furthestDay || 0, done = 0, read = 0, wait = bone("s");
     for (var d = from; d < from + 5; d++) { var p = d <= f ? 100 : pctOf(l, d); read += p; if (p >= COUNTS) done++; }
     var pct = Math.round(read / 5), row = ((prog && prog.weeks) || []).find(function (x) { return x.week === w; }), t = row && row.tickets, pr = prOf(l, w, cur, prog);
-    var ok = ic("done"), dim = function (x) { return '<span class="dk-muted">' + x + "</span>"; }, off = dim("Couldn’t load");
+    var ok = ic("done"), off = dim("Couldn’t load");
     var rows = [["Lessons", (done === 5 ? ok : "") + "<b>" + done + " of 5</b>"],
-      ["Tickets", !prog ? wait : prog.fail ? off : t && t.total ? (t.done >= t.total ? ok : "") + "<b>" + esc(t.done + " of " + t.total) + "</b>" : dim("None yet")]];
-    var num = pr.number ? (pr.url ? '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">#' + esc(pr.number) + ic("out") + '<span class="vh"> on GitHub</span></a>' : "<b>#" + esc(pr.number) + "</b>") : "";
-    rows.push(["Pull request", pr.state === "loading" ? wait : pr.state === "failed" ? off : pr.state === "none" ? dim("None yet") : pr.state === "missing" ? dim(esc(pr.words || (w < cur ? "Not in" : "Not yet"))) :
-      (pr.state === "merged" ? ok : "") + "<span>" + esc(PR_WORD[pr.state][1].replace("PR open", "Open")) + "</span> " + num]);
+      ["Tickets", !prog ? wait : prog.fail || (t && t.total === null) ? off : t && t.total ? (t.done >= t.total ? ok : "") + "<b>" + esc(t.done + " of " + t.total) + "</b>" : dim("None yet")]];
+    rows.push(["Pull request", (pr.state === "merged" ? ok : "") + (prHTML(pr, w < cur) || wait)]);
     if (w === cur && scored(l)) rows.push(["AI interview", l.weeklyInterviewDone ? ok + "<b>Done</b>" : dim("Not yet")]);
     return '<section class="ld-blk wkc"><div class="wkc-h"><h3>' + (w === cur ? "This week" : "Last week") + " <span>Week " + w + '</span></h3><b class="num">' + pct + '%<span class="vh"> of its lessons read</span></b></div>' +
       '<span class="sp-bar"><i style="width:' + pct + '%"></i></span><dl>' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl></section>";
@@ -912,7 +938,7 @@
     return '<div class="ov"><section class="ld-blk look-c" aria-labelledby="dk-look-h"><h3 id="dk-look-h" tabindex="-1">Needs a look</h3><div class="tl-lead" id="dk-flags"></div><div id="dk-again"></div>' +
       '<ul class="look" id="dk-look">' + lookHTML(rows) + '</ul><p class="dk-muted" id="dk-look-note" role="status">' + esc(lookNote(l, t, null, rows, lead)) + '</p><p class="vh" id="dk-look-said" role="status">' + esc(lookSaid(l, lead)) + "</p></section>" +
       '<div class="ov-wks" id="dk-wks">' + weekCards(l, t, null, lead) + "</div></div>" +
-      '<details class="ld-blk more"' + (t ? "" : " open") + '><summary>' + ic("next") + 'Week by week and more</summary><dl class="dk-facts">' + factsHTML(l) + '</dl><div id="dk-days">' + daysGridHTML(l, t) + '</div><div id="dk-weeks">' + weeksHTML(null, l) + "</div></details>";
+      '<details class="ld-blk more"' + (t ? "" : " open") + '><summary>' + ic("next") + 'Week by week and more</summary><dl class="dk-facts">' + factsHTML(l) + '</dl><div id="dk-weeks">' + weeksHTML(null, l, t) + "</div></details>";
   }
 
   function scoresHTML(l) {
@@ -945,7 +971,6 @@
     var lsch = schedFor(l.cohort), lt = lsch ? todayDay(lsch) : 0;
     var FPm = root.FDETrainerFinalPR;
     var work = '<div id="dk-final">' + (FPm && FPm.loadingHTML ? FPm.loadingHTML() : '<p class="dk-muted">Loading their pull request…</p>') + "</div>";
-    work += '<section class="ld-blk cw"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>";
     return '<div class="ld"><div class="ld-head"><div class="ld-who"><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + subHTML(l, p, acc) + '</p></div><div class="ld-acts">' +
       (acc.only ? "" : '<button type="button" class="btn btn-quiet" id="dk-rep-b" aria-expanded="false" aria-controls="dk-rep">Weekly report</button>') +
       '<button type="button" class="icon-btn" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>' +
@@ -1010,10 +1035,14 @@
     }
     // The PR review loads as soon as the learner opens, in the background (Charles, Dec 10: "When we go to
     // click client work, hopefully it's already loaded"). Its newest PR, into main first, is the backend's pick.
+    function nextOn(id) {
+      var ids = Array.prototype.map.call(d.ownerDocument.querySelectorAll("#ov-body .rname[data-open]"), function (b) { return b.getAttribute("data-open"); }), at = ids.indexOf(id);
+      return at < 0 ? "" : ids[at + 1] || ids[at - 1];
+    }
     function loadFinal() {
       if (acc.only || !root.FDETrainerFinalPR || !S.bridge || !S.bridge.api) return;
       finalLoaded = true;
-      root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0, goWeek || undefined);
+      root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0, goWeek || undefined, undefined, undefined, undefined, nextOn(l.id));
       goWeek = 0;
     }
     wireTabs(d, onTab);
@@ -1047,9 +1076,10 @@
       if (!here() || gone) return;
       var rows = lookRows(l, lsch, t, ctx.prog, lead), none = frame.querySelector("#dk-none"), idle = startedOf(l, t ? wk(t) : 0, ctx.prog, lead) === "no";
       put(".ld-who .dk-sub", subHTML(l, p && p.w === "Not started" && !idle ? { w: "No lesson finished yet", tone: p.tone } : p, acc));
-      put(".dk-facts", factsHTML(l)); put("#dk-days", daysGridHTML(l, t)); put(".pr-g", scoresHTML(l));
+      put(".dk-facts", factsHTML(l)); put(".pr-g", scoresHTML(l));
       put("#dk-again", againHTML(rows, lead)); put("#dk-look", lookHTML(rows)); put("#dk-look-note", esc(lookNote(l, t, ctx.prog, rows, lead))); put("#dk-look-said", esc(lookSaid(l, lead)));
-      put("#dk-wks", weekCards(l, t, ctx.prog, lead)); put("#dk-weeks", weeksHTML(ctx.prog, l));
+      put("#dk-wks", weekCards(l, t, ctx.prog, lead)); put("#dk-weeks", weeksHTML(ctx.prog, l, t, ctx.tix));
+      if (more && more.open) loadTickets(l, ctx);
       if (none) none.hidden = !idle;
       if (l.role !== was) drawAI();
     }
@@ -1058,7 +1088,13 @@
       b.setAttribute("aria-disabled", "true"); // disabled would drop focus
       lent.again().then(function () { b.removeAttribute("aria-disabled"); });
     }
-    var ctx = { prog: null, draw: function () { drawOverview(); drawAI(); } };
+    var more = frame.querySelector("details.more");
+    var ctx = { prog: null, tix: {}, draw: function () { drawOverview(); drawAI(); }, weeks: function () { return Array.from(more.querySelectorAll("[data-go-pr]")).map(function (b) { return Number(b.getAttribute("data-go-pr")); }); } };
+    if (more) more.addEventListener("toggle", function () {
+      if (!more.open) return;
+      Object.keys(ctx.tix).forEach(function (w) { if (ctx.tix[w] === "failed") delete ctx.tix[w]; });
+      drawOverview();
+    });
     function drawAI() {
       var AI = root.FDETrainerAI, box = frame.querySelector("#dk-ai");
       if (!AI || !box || !here()) return;
@@ -1080,7 +1116,7 @@
       if (d.ownerDocument.activeElement === h) item.focus({ preventScroll: true });
     }, onData: function (now) {
       lead = now;
-      put("#dk-repo", repoHTML(now.data)); drawOverview();
+      drawOverview();
     } });
   }
   function putIn(frame, q, html) {
@@ -1129,7 +1165,8 @@
   }
   function snapLabel(sn) {
     if (sn.kind === "before-rollback") return "Before a rollback on " + String(sn.at || "").slice(0, 16).replace("T", " ") + " UTC (undo)";
-    return "End of " + String(sn.snapshot || "");
+    var day = String(sn.snapshot || ""), at = new Date(day + "T12:00:00Z");
+    return "End of " + (isNaN(at) ? day : at.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }));
   }
   async function loadSnaps(d, l) {
     var msg = d.querySelector("#dk-sn-msg"), ul = d.querySelector("#dk-snaps");
@@ -1141,8 +1178,8 @@
     if (!list.length) { msg.textContent = "No saved points yet. One is taken each day they have progress."; return; }
     msg.textContent = (res.data.name || l.name) + " has " + plural(Number(res.data.daysCompleted) || 0, "day", "days") + " done now.";
     ul.innerHTML = list.map(function (sn) {
-      return "<li><span>" + esc(snapLabel(sn)) + ", " + plural(Number(sn.daysCompleted) || 0, "day", "days") + " done</span>" +
-        '<button type="button" class="btn btn-outline btn-sm" data-snap="' + esc(sn.snapshot) + '">Roll back</button></li>';
+      return "<li><b>" + esc(snapLabel(sn)) + '</b><span class="dk-muted num">' + plural(Number(sn.daysCompleted) || 0, "day", "days") + " done</span>" +
+        '<button type="button" class="btn btn-outline btn-sm" data-snap="' + esc(sn.snapshot) + '">Roll back<span class="vh"> to ' + esc(snapLabel(sn).replace(/^E/, "e").replace(/^B/, "b")) + "</span></button></li>";
     }).join("");
     ul.querySelectorAll("[data-snap]").forEach(function (b) {
       b.addEventListener("click", async function () {
@@ -1166,7 +1203,7 @@
     // The panel can be closed before an answer, so a result goes on the Logins tab too.
     function result(words, tab) { say(words); S.bridge.said(tab || l.name + "’s email: " + words); }
     function show(on) { q.hidden = !on; b.hidden = on; (on ? no : b).focus(); }
-    function gone(words, tab) { q.hidden = true; b.hidden = true; box.querySelector(".ac-w p").textContent = "They sign in with their access code."; result(words, tab); box.querySelector("h3").focus(); }
+    function gone(words, tab) { q.hidden = true; b.hidden = true; box.querySelector("#dk-mail-is").textContent = "They sign in with their access code."; result(words, tab); box.querySelector("h3").focus(); }
     function lost() { delete S.mailUnsure[l.id]; var words = "The answer was lost, but the list shows no email for " + l.name + " now."; gone(words, words); }
     b.addEventListener("click", async function () {
       if (taken(key, say)) return;
@@ -1398,7 +1435,7 @@
   }
 
   root.FDETrainerDesk = {
-    mount: function (el, bridge) { S.el = el; S.bridge = bridgeOf(bridge); S.pending = readDeepLink(); if (root.FDETrainerAI) root.FDETrainerAI.use(S.bridge.api); render(); refreshLead(true); },
+    mount: function (el, bridge) { S.el = el; S.bridge = bridgeOf(bridge); S.pending = readDeepLink(); if (root.FDETrainerAI) root.FDETrainerAI.use(S.bridge.api); root.FDETrainerUI.bindPager(el, ".dk-nd ul", function (step) { S.needPage += step; drawNeeds(el.querySelector(".dk-nd")); }); if (root.addEventListener) root.addEventListener("resize", refit); render(); refreshLead(true); },
     /* The bar's cohort: a slug, "__all" or "UAT". The roster and the AI use card follow it. */
     cohort: function () { return S.cohort || ALL; },
     /* Draws again with no request. */
@@ -1432,6 +1469,6 @@
       again: function () { S.bridge.again(); },
       prOf: prOf, signoffWord: signoffWord
     },
-    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, weeksHTML: weeksHTML }
+    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, schedOf: schedOf, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, weeksHTML: weeksHTML }
   };
 })(typeof window !== "undefined" ? window : globalThis);

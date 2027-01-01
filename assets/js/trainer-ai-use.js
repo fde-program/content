@@ -10,7 +10,7 @@
   "use strict";
 
   var S = { api: null, data: null, dataCohort: "", readAt: 0, readAgain: false, triedCohort: "", err: "", loading: null, next: null, known: {}, turns: 0,
-    el: null, top: null, opts: null, live: false, table: null, many: false, shownCohort: "", open: null, question: null, inFlight: {}, unconfirmed: {}, said: {} };
+    el: null, top: null, site: null, opts: null, live: false, table: null, many: false, shownCohort: "", open: null, question: null, inFlight: {}, unconfirmed: {}, said: {} };
   var HEX = /^[0-9a-f]{32}$/;
   // The Ask panel's use is counted as "reading".
   var ASK_FEATURE = "reading";
@@ -236,7 +236,8 @@
     var bone = '<span class="bone" data-n="s"></span>', heads = ["Lessons today", "Their apps today", "Paused", "Near their limit"];
     var day = "<h2>" + dayWord(dayNow(S.data), { weekday: "long", month: "short", day: "numeric" }) + "</h2>";
     if (v.is === "wait") return day + '<p class="vh">Loading AI use</p><dl aria-hidden="true">' + heads.map(function (h) { return pair(h, bone); }).join("") + "</dl>";
-    if (v.is !== "ok") return "";
+    // A cohort with nothing in it yet keeps the line and reads zero; a failed or unread cohort has no numbers to show.
+    if (v.is !== "ok" && v.is !== "empty") return "";
     var sum = function (of) { return v.rows.reduce(function (a, r) { return a + num(of(r.today || {})); }, 0); };
     var count = function (is) { return v.rows.filter(function (r) { return status(r).is === is; }).length; };
     var got = [spent(sum(function (t) { return t.usd; })), spent(sum(function (t) { return t.byFeature && t.byFeature[GW_FEATURE] && t.byFeature[GW_FEATURE].usd; })), count("paused"), count("near")];
@@ -244,6 +245,14 @@
   }
   function failHTML(words) { return "<p>" + esc(words) + '</p><button type="button" class="btn btn-quiet" data-us-again>Try again</button>'; }
   function put(at, html) { if (at && at.usHtml !== html) { at.usHtml = html; at.innerHTML = html; } }
+  /* The whole site's three meters, in their own strip. They are the same for every cohort, so the pick never changes them. */
+  function drawSite(v) {
+    var at = S.site;
+    if (!at) return;
+    var bars = v.is === "wait" ? (S.opts.owner && S.opts.owner() ? siteWaitHTML() : "") : siteHTML(S.data && S.data.site);
+    put(at, bars ? '<div class="ai-site-head"><h2 class="sub-h" id="ai-site-h">Whole site today</h2><p>Every cohort together</p></div><div class="ai-site">' + bars + "</div>" : "");
+    at.hidden = !bars;
+  }
   function drawTop(v) {
     var top = S.top;
     if (!top) return;
@@ -324,6 +333,7 @@
     var v = viewOf(c);
     settle();
     drawTop(v);
+    drawSite(v);
     drawTable(v, c);
     renderChart();
     lock();
@@ -578,7 +588,7 @@
   }
 
   function actionOf(b) { return Object.keys(ACTS).find(function (k) { return b && b.hasAttribute && b.hasAttribute(ACTS[k].attr); }); }
-  function spotOf(b) { var k = actionOf(b); return k ? "[" + ACTS[k].attr + '="' + b.getAttribute(ACTS[k].attr) + '"]' : ""; }
+  function spotOf(b) { var by = b && b.getAttribute && b.getAttribute("data-d7"); if (by) return '[data-d7="' + by + '"]'; var k = actionOf(b); return k ? "[" + ACTS[k].attr + '="' + b.getAttribute(ACTS[k].attr) + '"]' : ""; }
   function lock() {
     var a = S.question;
     [S.el, S.open && S.open.box].forEach(function (at) {
@@ -634,44 +644,49 @@
       }).join("") + "</ul>" : '<p class="dk-muted">' + noFlags(l, row, today) + "</p>") +
       '<p class="dk-muted">You see when and where a message was flagged, never what it said.</p></div>';
   }
+  /* Seven calendar days ending today. split: the read says which spend was their own app's. */
+  function days7(ai, l) {
+    var row = rowFor(l.id), src = row && (row.trend || []).length ? row : ai, today = dayNow(S.data);
+    var list = (src.trend || []).filter(function (d) { return d && d.date; });
+    if (!list.length && ai.today) list = [Object.assign({}, ai.today, { date: today })];
+    return { split: list.some(function (d) { return d.byFeature; }), pts: lastDays(today).map(function (d) { return Object.assign({ date: d }, dayOf({ trend: list }, d)); }) };
+  }
+  function barsHTML(week, by) {
+    var n = by === "n", val = function (p) { return n ? [p.appN, p.lessonN] : [p.appUsd, p.lessonUsd]; }, word = function (v) { return n ? v.toLocaleString("en-US") : spent(v); };
+    var all = function (p) { return val(p)[0] + val(p)[1]; }, top = Math.max.apply(null, week.pts.map(all)), sum = function (k) { return word(week.pts.reduce(function (a, p) { return a + val(p)[k]; }, 0)); };
+    var part = function (v, s) { return v ? '<i style="height:' + pct(v, top) + "%;--tone:var(--ai-s" + s + ')"></i>' : ""; };
+    return (week.split ? '<ul class="d7-key"><li style="--tone:var(--ai-s1)">Their own app <b class="num">' + sum(0) + '</b></li><li style="--tone:var(--ai-s2)">Lessons <b class="num">' + sum(1) + "</b></li></ul>" : "") +
+      '<ol class="d7">' + week.pts.map(function (p, i) {
+        var v = val(p), parts = week.split ? "Their own app " + word(v[0]) + ", lessons " + word(v[1]) : "", now = i === 6;
+        return "<li" + (now ? ' class="now"' : "") + (parts ? ' title="' + parts + '"' : "") + '><span class="d7-bar"><span class="vh">' + esc(dayWord(p.date)) + ": </span><b" + (all(p) ? "" : ' class="muted"') + ">" + word(all(p)) + '</b><span class="vh">' + (n ? " requests" : "") + (parts ? ". " + parts : "") + ".</span>" + part(v[1], 2) + part(v[0], 1) + "</span>" +
+          '<span aria-hidden="true">' + (now ? "Today" : esc(shortDay(p.date))) + ' <span class="muted">' + Number(p.date.slice(8)) + "</span></span></li>";
+      }).join("") + "</ol>" + (week.split ? "" : '<p class="dk-muted">Lessons only. Their own app isn’t split out here.</p>');
+  }
   function weekHTML(ai, l) {
-    var row = rowFor(l.id), src = row && (row.trend || []).length ? row : { trend: ai.trend || [] };
-    var list = src.trend.filter(function (d) { return d && d.date; }), split = list.some(function (d) { return d.byFeature; });
-    if (!list.length) return '<div class="ld-blk"><h3>Last 7 days</h3><p class="dk-muted">No AI use yet.</p></div>';
-    var pts = list.map(function (d) { return Object.assign({ date: d.date }, dayOf(src, d.date)); });
-    var sum = function (k) { return pts.reduce(function (a, p) { return a + p[k]; }, 0); };
-    var top = Math.max.apply(null, pts.map(function (p) { return p.lessonN + p.appN; }));
-    var part = function (n, s) { return n ? '<i data-s="' + s + '" style="height:' + pct(n, top) + "%;--tone:var(--ai-s" + s + ')"></i>' : ""; };
-    return '<div class="ld-blk ai-viz d7-card"><div class="wl-top"><h3>Last 7 days</h3>' + (split ? '<ul class="d7-key"><li style="--tone:var(--ai-s1)">Their own app <b class="num">' + sum("appN") + '</b></li><li style="--tone:var(--ai-s2)">Lessons <b class="num">' + sum("lessonN") + "</b></li></ul>" : "") + "</div>" +
-      '<ol class="d7"' + (pts.some(function (p) { return spent(p.lessonUsd + p.appUsd) !== usd(p.lessonUsd + p.appUsd); }) ? " data-fine" : "") + ">" + pts.map(function (p) {
-        return '<li><b class="num">' + (p.lessonN + p.appN) + '<span class="vh"> requests' + (split ? ", " + p.appN + " from their own app and " + p.lessonN + " on lessons" : "") + "</span></b>" +
-          '<span class="d7-bar" aria-hidden="true">' + part(p.lessonN, 2) + part(p.appN, 1) + "</span>" +
-          '<span><span aria-hidden="true">' + esc(shortDay(p.date)) + '</span><span class="vh">' + esc(dayWord(p.date)) + ", </span></span>" +
-          '<span class="num muted">' + spent(p.lessonUsd + p.appUsd) + "</span></li>";
-      }).join("") + "</ol>" +
-      '<p class="dk-muted">Requests a day and what they cost' + (split ? "." : ", on lessons only. Their own app isn’t split out here.") + "</p></div>";
+    var week = days7(ai, l), by = (S.open && S.open.by) || "usd";
+    if (!week.pts.some(function (p) { return p.lessonN || p.appN || p.lessonUsd || p.appUsd; })) return '<section class="ld-blk"><h3>Last 7 days</h3><p class="dk-muted">No AI use in the last 7 days.</p></section>';
+    return '<section class="ld-blk ai-viz d7-card"><div class="wl-top"><h3>Last 7 days</h3><div class="switcher" role="group" aria-label="Show">' + [["usd", "Spend"], ["n", "Requests"]].map(function (x) {
+      return '<button type="button" data-d7="' + x[0] + '" aria-pressed="' + (by === x[0]) + '">' + x[1] + "</button>";
+    }).join("") + '</div></div><div id="dk-d7">' + barsHTML(week, by) + "</div></section>";
   }
   function aiTabHTML(ai, l) {
-    if (!ai) return '<div class="ld-blk ai-wait"><h3>AI today</h3><p class="dk-muted">Loading their AI use…</p></div><div class="ld-blk ai-wait"><h3>Last 7 days</h3><p class="dk-muted">Loading…</p></div>' + aiFlagsHTML(l) + TRIES_SLOT;
-    if (ai.fail) return '<div class="ld-blk"><h3>AI today</h3><p class="dk-muted">' + esc(ai.fail) + "</p></div>" + aiFlagsHTML(l) + TRIES_SLOT;
-    if (!ai.metered) return '<div class="ld-blk"><h3>AI today</h3><p class="dk-muted">The AI meter isn’t switched on, so there’s no AI use to show.</p></div>' + TRIES_SLOT;
-    var t = ai.today || {}, u = num(t.usd), lim = ai.limit == null || ai.uncapped ? null : num(ai.limit);
-    var st = status(ai);
-    var ask = t.byFeature && t.byFeature[ASK_FEATURE] ? num(t.byFeature[ASK_FEATURE].n) : 0;
-    var gw = (t.byFeature && t.byFeature[GW_FEATURE]) || {};
-    var today = '<div class="ld-blk"><div class="wl-top"><h3>AI today</h3><span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span></div>" +
-      '<div class="meter"><span><b class="num">' + spent(u) + "</b> " + (lim == null ? "" : '<span class="muted">of their ' + usd(lim) + " daily limit</span>") + "</span>" + barHTML(lim == null ? 0 : pct(u, lim), st) + "</div>" +
-      '<dl class="kv"><div><dt>Requests</dt><dd class="num">' + num(t.n) + "</dd></div>" +
-      '<div><dt>Ask requests</dt><dd class="num">' + ask + "</dd></div>" +
-      '<div><dt>App spend (model key)</dt><dd class="num">' + spent(gw.usd) + "</dd></div>" +
-      '<div><dt>App requests</dt><dd class="num">' + num(gw.req) + "</dd></div>" +
-      '<div><dt>App answers</dt><dd class="num">' + num(gw.n) + "</dd></div>" +
-      '<div><dt>App busiest minute</dt><dd class="num">' + num(gw.peak) + "</dd></div>" +
-      "<div><dt>Resets</dt><dd>Midnight ET</dd></div></dl>" +
-      '<div class="row-acts">' + (ai.paused ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(l.id) + '">Unpause</button>' : "") +
-      '<button type="button" class="btn btn-quiet btn-sm" data-ai-limit="' + esc(l.id) + '">Set limit</button></div>' +
-      '<div id="dk-ai-ask"></div><p class="us-said" id="dk-ai-msg" role="status" aria-live="polite"></p></div>';
-    return today + weekHTML(ai, l) + aiFlagsHTML(l) + TRIES_SLOT;
+    var side = '<div class="ai-side">' + (ai && !ai.fail && !ai.metered ? "" : aiFlagsHTML(l)) + TRIES_SLOT + "</div>", low = function (first) { return '<div class="ai-low">' + first + side + "</div>"; };
+    var said = function (title, why, wait) { return '<section class="ld-blk' + (wait ? " ai-wait" : "") + '"><h3>' + title + '</h3><p class="dk-muted">' + why + "</p></section>"; };
+    var head = '<div class="ai-top"><h3>AI today</h3><p class="dk-muted">Both reset at midnight Eastern.</p></div>';
+    if (!ai) return head + '<div class="ai-two">' + said("Lessons", "Loading their AI use…", true) + said("Their own app", "Loading…", true) + "</div>" + low(said("Last 7 days", "Loading…", true));
+    if (ai.fail) return low(said("AI today", esc(ai.fail)));
+    if (!ai.metered) return low(said("AI today", "The AI meter isn’t switched on, so there’s no AI use to show."));
+    var t = ai.today || {}, u = num(t.usd), lim = ai.limit == null || ai.uncapped ? null : num(ai.limit), st = status(ai), by = t.byFeature || {}, gw = by[GW_FEATURE] || {};
+    var card = function (title, chip, money, of, bar, rows, acts) {
+      return '<section class="ld-blk ai-c"><div class="wl-top"><h3>' + title + "</h3>" + chip + '</div><p class="meter"><b class="num">' + spent(money) + '</b> <span class="muted">' + of + "today</span></p>" + bar +
+        "<dl>" + rows.map(function (r) { return "<div><dt>" + r[0] + '</dt><dd class="num">' + num(r[1]).toLocaleString("en-US") + "</dd></div>"; }).join("") + "</dl>" + acts + "</section>";
+    };
+    return head + '<div class="ai-two">' +
+      card("Lessons", '<span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span>", u, lim == null ? "" : "of " + usd(lim) + " ", lim == null ? "" : barHTML(pct(u, lim), st), [["Requests", t.n], ["Of those, Ask", (by[ASK_FEATURE] || {}).n]],
+        '<div class="row-acts">' + (ai.paused ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(l.id) + '">Unpause</button>' : "") +
+        '<button type="button" class="btn btn-quiet btn-sm" data-ai-limit="' + esc(l.id) + '">Set limit</button></div>' +
+        '<div id="dk-ai-ask"></div><p class="us-said" id="dk-ai-msg" role="status" aria-live="polite"></p>') +
+      card("Their own app", "", gw.usd, "", "", [["Requests", gw.req], ["Answered", gw.n], ["Busiest minute", gw.peak]], "") + "</div>" + low(weekHTML(ai, l));
   }
 
   /* Adding a try only raises today's allowance: past attempts, scores and reports stay as they are. The block has
@@ -764,6 +779,13 @@
     paint(function () {
       box.innerHTML = aiTabHTML(ai, l);
       fillTries();
+      box.querySelectorAll("[data-d7]").forEach(function (b, i, both) {
+        b.addEventListener("click", function () {
+          S.open.by = b.getAttribute("data-d7");
+          both.forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+          box.querySelector("#dk-d7").innerHTML = barsHTML(days7(ai, l), S.open.by);
+        });
+      });
       ["limit", "unpause"].forEach(function (what) {
         var b = box.querySelector("[" + ACTS[what].attr + "]");
         if (!b) return;
@@ -836,11 +858,10 @@
       '<p class="vh" id="aic-hint">Use the left and right arrow keys to read each day.</p><p class="vh" id="aic-say" role="status"></p>' +
       '<ol class="ai-ends" id="aic-ends"></ol>' +
       '<p class="ai-more" id="aic-more"><button type="button" class="linkish" id="aic-tbl-btn" aria-expanded="false" aria-controls="aic-tbl">See the numbers by day</button></p>' +
-      '<div class="tbl-wrap" id="aic-tbl" hidden></div></div>' +
-      '<div class="ai-site" id="aic-site" hidden></div>';
+      '<div class="tbl-wrap" id="aic-tbl" hidden></div></div>';
   }
   /* site is null for trainers who aren't owners. */
-  var METERS = ["Whole site, lessons", "Learner apps", "Trainer keys"];
+  var METERS = ["Lessons", "Learner apps", "Trainer keys"];
   function siteHTML(s) {
     if (!s || typeof s !== "object") return "";
     var bf = s.byFeature || {}, b = s.budgets || {};
@@ -938,12 +959,19 @@
       heads.map(function (h) { return '<th scope="col" class="num-r">' + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
       C.all.map(function (l) { return '<tr><th scope="row">' + esc(l.name) + "</th>" + l.pts.map(function (p, i) { return '<td class="num-r" data-l="' + heads[i] + '">' + fmtV(val(p)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
   }
-  var WORDS = { off: "The AI meter isn’t switched on, so there’s no AI use to show.", empty: "No learners to show for this cohort." };
+  /* A cohort with no use yet says so under its own name. A read that failed or hasn't landed keeps its own words. */
+  function stateWord(is) {
+    if (is === "off") return "The AI meter isn’t switched on, so there’s no AI use to show.";
+    if (is !== "empty") return "";
+    var c = cohortNow(), name = everyone(c) || !(S.opts && S.opts.label) ? "" : String(S.opts.label(c) || "");
+    return "No AI use in " + (name || "any cohort") + " yet. " + (name ? "Its" : "The") + " chart and table show here after the first learner uses it.";
+  }
   function renderChart() {
     var el = C.el, v = viewOf(cohortNow()), $ = function (q) { return el.querySelector(q); };
     if (!el) return;
+    var said = stateWord(v.is);
     if (!$("#aic-box")) { el.innerHTML = chartShell(); wireChart(); }
-    put($("#aic-note"), v.is === "failed" ? failHTML(S.err) : WORDS[v.is] ? "<p>" + WORDS[v.is] + "</p>" : "");
+    put($("#aic-note"), v.is === "failed" ? failHTML(S.err) : said ? "<p>" + esc(said) + "</p>" : "");
     var ok = v.is === "ok", cd = ok ? chartLines(S.data, cohortNow()) : { days: [], lines: [], all: [] };
     C.days = cd.days; C.lines = cd.lines; C.all = cd.all; C.focus = Math.max(0, Math.min(C.focus, 6));
     $("#aic-draw").hidden = $(".seg").hidden = !ok && v.is !== "wait";
@@ -952,8 +980,6 @@
     $("#aic-sub").textContent = "Lessons and their own apps together." + (C.lines.some(function (l) { return l.other; }) ? " The three highest, and everyone else." : "");
     $("#aic-tbl").innerHTML = ok ? tableHTML() : "";
     if (!ok) $("#aic-ends").innerHTML = "";
-    var site = $("#aic-site"), sh = v.is === "wait" ? (S.opts && S.opts.owner && S.opts.owner() ? siteWaitHTML() : "") : v.is === "ok" || v.is === "empty" ? siteHTML(S.data.site) : "";
-    put(site, sh); site.hidden = !sh;
     drawChart();
   }
   function wireChart() {
@@ -1001,7 +1027,7 @@
   root.FDETrainerAI = {
     /* opts.wait draws the loading shape and reads nothing; mounting again without it starts the reads. */
     mountRoster: function (el, opts) {
-      S.el = el; S.opts = opts || {}; S.top = S.opts.top || null; S.api = S.api || S.opts.api; S.live = !S.opts.wait;
+      S.el = el; S.opts = opts || {}; S.top = S.opts.top || null; S.site = S.opts.site || null; S.api = S.api || S.opts.api; S.live = !S.opts.wait;
       renderRoster();
       return S.live ? load(false) : Promise.resolve(null);
     },
@@ -1012,6 +1038,7 @@
     renderRoster: renderRoster,
     renderPanel: renderPanel,
     used: used,
+    spent: spent,
     lastAlert: lastAlert,
     alertsRead: function () { return !!(S.data && Array.isArray(S.data.events)); },
     _test: { state: S, triesHTML: triesHTML, chartLines: chartLines, siteHTML: siteHTML, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE }

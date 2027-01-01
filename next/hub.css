@@ -97,7 +97,8 @@
 .tab-ticks i[data-state="in-progress"] { background: var(--accent); }
 /* Part of a day read (owner, Dec 9): the tick fills left to right by the percent the lesson page measured. */
 .tab-ticks i[data-state="in-progress"][style] { background: linear-gradient(to right, var(--accent) calc(var(--p, 1) * 100%), var(--hairline) 0); }
-.tab-ok { color: var(--healthy); }
+.tab-ok { height: 18px; color: var(--healthy); }
+.wk-tab:has(.tab-ok) { gap: 2px; }
 .tab-ok svg { width: 18px; height: 18px; }
 .wk-tab[aria-selected="true"] {
   background: var(--surface-1); color: var(--text);
@@ -257,3 +258,6 @@ a.day-link:active { transform: scale(0.99); }
   .wk-strip { display: none; }
   .hub-cols, #wk-panels, .wk-sec, .wk-sec[hidden] { display: block; }
 }
+.due-co { min-height: 32px; margin-left: 4px; padding: 0 8px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); font: inherit; font-size: var(--t-small); }
+@media (pointer: coarse) { .due-co { min-height: 44px; } }
+.due-list:has(> .due-row:not([data-state])) .due-row { min-height: 64px; }   /* a trainer's list: dates only */

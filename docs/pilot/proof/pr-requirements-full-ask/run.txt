@@ -1,0 +1,13 @@
+The Requirements page in Chrome with a made-up learner, at 1440 and 390, light and dark: all pass.
+
+desktop.png      the sponsor's full ask across the page, the question in bold, the three columns under it
+panel.png        "What they told you" open beside the page
+phone-dark.png   the same page on a phone, in dark
+
+Checked in each: the ask is as wide as the panel under it, nothing scrolls sideways, all ten weeks draw, the side panel
+opens by keyboard on its heading, stays open when a status changes, closes with Escape, Close or another tab, and
+gives focus back to its button. No page errors.
+
+node --test tests/*.test.cjs, in three parts: 2119 tests, 2118 pass, 0 fail, 1 skipped
+python3 -m unittest discover -s tests: 200 tests, OK, 1 skipped
+node tools/lint/run.cjs: eslint 32, stylelint 47, html-validate 2, all in the baseline

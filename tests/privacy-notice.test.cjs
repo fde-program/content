@@ -168,3 +168,17 @@ test('the notice is linked from the footer, the sign-in card and the old address
   assert.match(terms, /\[CONTACT TO BE CONFIRMED BY LEGAL REVIEW\]/);
   assert.doesNotMatch(terms, /2463/);
 });
+
+test('AC-FIRST-VISIT: what waits for the notice goes ahead on Continue, or at once when there is nothing to accept', async () => {
+  let clear = 0;
+  const h = harness({ 'GET /auth/privacy': { status: 200, data: { ok: true, needed: true, version: V } }, 'POST /auth/privacy/ack': { status: 200, data: { ok: true } } });
+  await h.api.check(() => { clear++; });
+  assert.ok(h.overlay()); assert.equal(clear, 0, 'the notice is up, so nothing else opens');
+  const box = h.find('input'), go = h.created.find(n => n.tagName === 'BUTTON');
+  box.checked = true; await box.fire('change'); await go.fire('click');
+  assert.equal(h.overlay(), undefined); assert.equal(clear, 1);
+  for (const r of [{}, { 'GET /auth/privacy': { status: 200, data: { ok: true, needed: false } } }]) {
+    clear = 0; await harness(r).api.check(() => { clear++; });
+    assert.equal(clear, 1, 'a service that is down, or a notice already accepted, holds nothing back');
+  }
+});

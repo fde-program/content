@@ -72,5 +72,9 @@
   var stored = false;
   try { localStorage.setItem("fde-d:probe", "1"); localStorage.removeItem("fde-d:probe"); stored = true; } catch (e) { /* no storage */ }
   var fits = window.innerHeight >= 560;
-  if (!deepLink && !framed && stored && fits && !get("localStorage", KEY_DONE) && !get("localStorage", KEY_SEEN)) open(false);
+  if (!deepLink && !framed && stored && fits && !get("localStorage", KEY_DONE) && !get("localStorage", KEY_SEEN)) {
+    var clear = window.FDE_FIRST_VISIT_CLEAR;   // auth.js: never over the sign-in card or the privacy notice
+    if (clear) clear.then(function () { if (!document.querySelector("dialog[open]")) open(false); });
+    else open(false);
+  }
 })();

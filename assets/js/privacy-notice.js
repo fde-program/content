@@ -52,7 +52,7 @@
     return n;
   }
 
-  function show() {
+  function show(clear) {
     var o = el("div", "login-overlay privacy-overlay");
     o.setAttribute("role", "dialog");
     o.setAttribute("aria-modal", "true");
@@ -100,6 +100,7 @@
     function close() {
       hidden.forEach(function (node) { node.inert = false; node.removeAttribute("aria-hidden"); });
       o.remove();
+      clear();
     }
 
     box.addEventListener("change", function () { go.disabled = !box.checked; });
@@ -126,15 +127,17 @@
     setTimeout(function () { box.focus(); }, 50);
   }
 
-  async function check() {
-    if (remembered()) return;
+  // clear() is called once the learner has nothing to accept: at once, or when they press Continue.
+  async function check(clear) {
+    clear = clear || function () {};
+    if (remembered()) return clear();
     try {
       var r = await request("/auth/privacy");
-      if (!r || r.status !== 200 || !r.data || !r.data.ok) return; // no answer or no session: ask next time
-      if (!r.data.needed) { remember(); return; }
-      if (r.data.version && r.data.version !== NOTICE_VERSION) return; // an old page; the next load has the new text
-      show();
-    } catch (e) { /* never block learning on a failure */ }
+      if (!r || r.status !== 200 || !r.data || !r.data.ok) return clear(); // no answer or no session: ask next time
+      if (!r.data.needed) { remember(); return clear(); }
+      if (r.data.version && r.data.version !== NOTICE_VERSION) return clear(); // an old page; the next load has the new text
+      show(clear);
+    } catch (e) { clear(); /* never block learning on a failure */ }
   }
 
   window.FDEPrivacyNotice = { version: NOTICE_VERSION, items: ITEMS, check: check };

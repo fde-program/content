@@ -1,0 +1,22 @@
+Milliseconds until the page's own content is on screen. Real pages in Chrome at 1440, made-up people (12 learners), page
+files 60 ms away, the service 50 ms away, scripted GitHub answers of 400 ms. Median of 3. Not measured against real GitHub.
+"First" has an empty browser cache and nothing kept; "again" is a return in the same tab.
+
+                                    before            after            less waiting
+Desk: open a learner's code         1539              50               97%
+Desk: next file                      559              17               97%
+Desk: back to a learner              306              48               84%
+Desk: roster, first / again          415 / 343        439 / 86         none / 75%
+Desk: PR column, first / again      1494 / 604       1449 / 83         none / 86%
+Trainer client page, first / again   320 / 229        321 / 94         none / 59%
+Client workspace, first / again      343 / 229        328 / 94         none / 59%
+Home, then client workspace          236              97               59%
+Progress, first / again              766 / 303        770 / 72         none / 76%
+Home, then progress                  306              80               74%
+Curriculum, lesson, news              71 to 135       71 to 144        none; they paint in 70 to 90 already
+
+A learner's code is timed five seconds after the roster opens, once the background reading is done.
+End-to-end run of the trainer walk on the same code: all pass, no page errors, nothing written to GitHub.
+
+node --test tests/*.test.cjs: 2104 tests, 2103 pass, 0 fail
+node tools/lint/run.cjs: eslint 32, stylelint 47, html-validate 2, all in the baseline

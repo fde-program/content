@@ -1,0 +1,6 @@
+PASS 1280 light [row, text width, row height, text clear of button] [["early",368,64,true],["tickets",353,64,true],["pr",368,64,true],["interview",368,64,true],["design",368,64,true]] overflow 0 
+PASS 1280 dark [row, text width, row height, text clear of button] [["early",368,64,true],["tickets",353,64,true],["pr",368,64,true],["interview",368,64,true],["design",368,64,true]] overflow 0 
+PASS 320 dark [row, text width, row height, text clear of button] [["early",153,124,true],["tickets",109,124,true],["pr",153,124,true],["interview",170,64,true],["design",170,64,true]] overflow 0 
+PASS 390 light [row, text width, row height, text clear of button] [["early",187,104,true],["tickets",143,104,true],["pr",187,104,true],["interview",204,64,true],["design",204,64,true]] overflow 0 
+PASS 320 light [row, text width, row height, text clear of button] [["early",153,124,true],["tickets",109,124,true],["pr",153,124,true],["interview",170,64,true],["design",170,64,true]] overflow 0 
+PASS 390 dark [row, text width, row height, text clear of button] [["early",187,104,true],["tickets",143,104,true],["pr",187,104,true],["interview",204,64,true],["design",204,64,true]] overflow 0 

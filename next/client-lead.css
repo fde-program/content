@@ -390,11 +390,13 @@ html.cl-on .cl-week + .cl-week { margin-top: 0; padding-top: 0; border-top: 0; }
 .cl-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .cl-kicker { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-label); color: var(--text-muted); }
 .cl-kicker span:first-child { color: var(--text); font-weight: 650; }
-.cl-hero h3 { max-width: 72rem; font-size: var(--t-title); line-height: 1.25; }
+.cl-hero h3 { font-size: var(--t-body); line-height: 1.4; }
 .cl-hero h3:focus { outline: none; }
-.cl-fullask { max-width: 48rem; font-size: var(--t-small); }
-.cl-fullask summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.cl-fullask blockquote { margin: 4px 0 8px; padding: 10px 14px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text); }
+.cl-ask { margin: 0 0 20px; font-size: var(--t-prose); line-height: 1.6; }
+.cl-ask p { margin: 0 0 8px; text-wrap: pretty; }
+.cl-ask p:last-child { margin: 0; }
+.cl-ask p:has(strong) { break-inside: avoid; }
+@media (min-width: 900px) { .cl-ask { columns: 2; column-gap: 48px; } }
 /* From Week 2: who is on chat and email, where tickets go, and each ticket file's latest verdict (stakeholder-site-spec.md) */
 .cl-team { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--hairline); }
 .cl-team h4:first-child { margin-bottom: 10px; font-size: var(--t-small); }
@@ -444,7 +446,6 @@ html:not(.js) .cl-check li::before { content: ""; flex: none; width: 8px; height
 .cl-check li[data-st="doing"] .cl-st-dot { border-color: var(--accent); background: var(--accent); }
 .cl-check li[data-st="done"] .cl-st { color: var(--healthy); }
 .cl-st:focus-visible, .cl-digq:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cl-h-quiet { margin-top: 14px; font-size: var(--t-small) !important; color: var(--text-muted); }
 .cl-dates { list-style: none; display: grid; gap: 2px; margin: 0 0 24px; padding: 0; font-size: var(--t-small); }
 .cl-dates li { display: grid; grid-template-columns: 10.25rem minmax(0, 1fr); gap: 2px 8px; padding: 8px 10px; margin: 0 -10px; border-radius: var(--r-ctl); }
 .cl-dates-d { color: var(--text-muted); }
@@ -453,7 +454,18 @@ html:not(.js) .cl-check li::before { content: ""; flex: none; width: 8px; height
 .cl-dates li[aria-current] { background: var(--accent-wash); }
 .cl-dates li[aria-current] .cl-dates-d, .cl-dates li[aria-current] b { color: var(--accent-ink); font-weight: 650; }
 .cl-dates li[aria-current] b + span { color: var(--text); }
-.cl-said { margin: 0; padding-left: 1.2em; font-size: var(--t-small); color: var(--text-muted); }
+.cl-told-b { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; color: var(--text); font-size: var(--t-body); font-weight: 600; }
+.cl-told-b span { font-weight: 400; color: var(--text-muted); }
+.cl-told[popover] { inset: 0 0 0 auto; box-sizing: border-box; width: min(26rem, 100vw); height: auto; max-height: none; margin: 0; padding: max(16px, env(safe-area-inset-top, 0px)) 20px max(16px, env(safe-area-inset-bottom, 0px)); border: 0; background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-sheet); overflow-y: auto; overscroll-behavior: contain; }
+.cl-told:popover-open { animation: cl-side var(--dur-ui) var(--ease-sheet); }
+.cl-told header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cl-told h4 { margin: 0; line-height: 1.3; }
+.cl-told .icon-btn { background: var(--surface-2); }
+.cl-told h4:focus { outline: none; }
+.cl-said { list-style: none; margin: 8px 0 0; padding: 0; }
+.cl-said li { padding: 12px 0; border-top: 1px solid var(--hairline); }
+@keyframes cl-side { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .cl-told:popover-open { animation: none; } }
 
 .cl-rules { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
 .cl-rules li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font-size: var(--t-small); border-bottom: 1px solid var(--hairline); }
@@ -489,11 +501,10 @@ html:not(.js) .cl-digq { pointer-events: none; }
 /* Week 1's setup: [data-steps] is one step at a time in front of the requirements; otherwise folded under them */
 html.cl-hold .cl-req { visibility: hidden; }
 /* Week 1's real words, hidden, so the placeholder takes the same number of lines */
-.cl-wait-h { position: relative; max-width: 72rem; font-size: var(--t-title); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.cl-wait-h { position: relative; font-size: var(--t-body); font-weight: 700; line-height: 1.4; }
 .cl-req-wait .cl-kicker { position: relative; }
 .cl-req-wait :is(.cl-kicker, .cl-wait-h) > :not(.bone) { visibility: hidden; }
 .cl-req-wait :is(.cl-kicker, .cl-wait-h) > .bone { position: absolute; left: 0; top: 0.2em; }
-.cl-wait-a { display: inline-flex; align-items: center; min-height: 44px; }
 .cl-req-wait .cl-blk { display: grid; align-content: start; gap: 24px; min-height: 420px; }
 .cl-setup { margin-top: 12px; border-radius: var(--r-card); background: var(--surface-1); }
 .cl-setup > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 20px; font-size: var(--t-small); font-weight: 600; cursor: pointer; }

@@ -72,3 +72,24 @@ test("AC-LEADFIX-5: the batch bar stays off the page for everyone", () => {
   assert.match(read("learner.css"), /\.topbar > \.batch-context, \.topbar > \[data-batch-context\] \{ display: none !important; \}/);
   assert.match(read("client-lead.html"), /<link rel="stylesheet" href="learner.css">/);
 });
+
+test("AC-REQ-ASK: every week opens on the sponsor's full ask, with its question in bold once", () => {
+  const page = read("client-lead.html");
+  const weeks = page.match(/<article class="cl-week"[\s\S]*?<\/article>/g);
+  assert.equal(weeks.length, 10);
+  const box = { window: {} };
+  vm.runInNewContext(read("client-delivery-data.js"), box);
+  vm.runInNewContext(read("client-lead-data.js"), box);
+  const words = (s) => s.replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+  weeks.forEach((w, i) => {
+    const x = box.window.CLIENT_LEAD.weeks[i + 1], cw = box.window.CLIENT[box.window.CLIENT_LEAD.projects[x.e].client].weeks[i + 1];
+    const ask = /<blockquote class="cl-ask">([\s\S]*?)<\/blockquote>/.exec(w)[1];
+    assert.equal(words(ask), words(cw.ask), "week " + (i + 1) + " shows the whole ask");
+    assert.equal(words(/<strong>([\s\S]*?)<\/strong>/.exec(ask)[1]), words(x.askLine));
+    assert.equal(words(w).split(words(x.askLine)).length, 2, "the question is printed once");
+    assert.match(w, /<h3 id="cl-w\d+-h"><span class="vh">Week \d+: <\/span>The full ask, from the /);
+    const told = /popovertarget="(cl-w\d+-told)">What they told you<span>, (\d+) points/.exec(w);
+    assert.ok(w.includes('id="' + told[1] + '" popover="manual" role="dialog"'));
+    assert.equal(/<ul class="cl-said">([\s\S]*?)<\/ul>/.exec(w)[1].match(/<li>/g).length, +told[2]);
+  });
+});

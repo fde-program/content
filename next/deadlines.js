@@ -13,9 +13,11 @@
 
   function tickets(t) {
     if (!t) return { state: "unknown", status: "" };
-    if (!(t.total > 0)) return { state: "todo", status: "None written yet" };
-    if (t.done >= t.total) return { state: "done", status: "Tickets done" };
-    return { state: "todo", status: t.done + " of " + t.total + " done" };
+    // Written tickets can still be waiting for a verdict, so none reviewed is never late.
+    if (!(t.total > 0)) return { state: "unknown", status: "None reviewed yet" };
+    if (t.done >= t.total) return { state: "done", status: "Tickets signed off" };
+    var back = t.total - t.done;
+    return { state: "todo", status: t.done + " of " + t.total + " signed off", title: "Fix " + back + (back === 1 ? " ticket" : " tickets") + " sent back" };
   }
   var PR = {
     merged: { state: "done", status: "Pull request merged" },
@@ -43,7 +45,7 @@
       row("tickets", "Write your tickets", tickets(w.tickets), at(dates.tix, 24), on.ticketsDay.slice(0, 3) + " " + md(dates.tix), "Open tickets", ASK),
       row("pr", "Open your pull request", PR[w.pr] || UNKNOWN, at(dates.pr, on.prHour || 12), on.prDay.slice(0, 3) + " " + md(dates.pr) + (on.prWhen ? ", end of day" : ", noon"), "Open it", ASK),
       row("interview", "AI interview", UNKNOWN, lastBy, lastDay, "Start", "ai-interview.html", true),
-      row("design", "System design", UNKNOWN, lastBy, lastDay, "Start", "system-design.html", true)
+      row("design", "System design", UNKNOWN, lastBy, lastDay, "Start", "ai-interview.html?design", true)
     ]).sort(function (a, b) {
       return ORDER[a.state] - ORDER[b.state] || (a.by == null) - (b.by == null) || (a.by || 0) - (b.by || 0);
     }).map(function (r) { delete r.by; return r; });

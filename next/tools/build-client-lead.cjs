@@ -27,12 +27,18 @@ function esc(s) {
 }
 function curly(s) { return String(s).replace(/(\w)'(\w)/g, "$1’$2"); }
 function rich(s) { return esc(curly(s)).replace(/&lt;(\/?)code&gt;/g, "<$1code>"); }
+/* The whole ask, with its question as a paragraph of its own in bold. */
+function askHTML(ask, line) {
+  const all = curly(ask), q = curly(line), i = all.indexOf(q);
+  if (i < 0) throw new Error("the ask no longer holds its question word for word: " + line);
+  return [all.slice(0, i), q, all.slice(i + q.length)].map((s) => s.trim()).map((s, k) => (s ? "<p>" + (k === 1 ? "<strong>" + rich(s) + "</strong>" : rich(s)) + "</p>" : "")).filter(Boolean).join(" ");
+}
 function plain(s) { return curly(String(s).replace(/<\/?code>/g, "")).replace(/\s+/g, " ").trim(); }
 function low(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
 
 const ICO = {
   deliver: '<path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" />',
-  said: '<path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" />',
+  shut: '<path d="M5 5l10 10M15 5L5 15" />',
   must: '<circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" />',
   watch: '<path d="M3.5 13.5a6.5 6.5 0 0 1 13 0" /><path d="M10 13.5l3-4" />',
   dig: '<path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" />',
@@ -139,8 +145,8 @@ function build() {
     a.push('<article class="cl-week" id="' + id + '" data-week="' + w + '" data-project="' + x.e + '" aria-labelledby="' + id + '-h">');
     a.push('  <header class="cl-hero">');
     a.push('    <p class="cl-kicker"><span>' + esc(p.label) + "</span><span>" + esc(p.team) + "</span><span>Curriculum: " + esc(cw.title) + "</span></p>");
-    a.push('    <h3 id="' + id + '-h"><span class="vh">Week ' + w + ": </span>" + esc(x.askLine) + "</h3>");
-    a.push('    <details class="cl-fullask"><summary>The full ask, from the ' + esc(low(p.sponsor)) + "</summary><blockquote><p>" + rich(cw.ask) + "</p></blockquote></details>");
+    a.push('    <h3 id="' + id + '-h"><span class="vh">Week ' + w + ": </span>The full ask, from the " + esc(low(p.sponsor)) + "</h3>");
+    a.push('    <blockquote class="cl-ask">' + askHTML(cw.ask, x.askLine) + "</blockquote>");
     a.push("  </header>");
     a.push('  <div class="cl-brief">');
     a.push('  <div class="cl-cols">');
@@ -149,8 +155,9 @@ function build() {
     if (x.deliverHead) a.push('      <p class="cl-sub">' + esc(x.deliverHead) + "</p>");
     a.push('      <ul class="cl-check" data-check="' + w + '">' + x.deliverParts.map((d, i) => '<li data-i="' + i + '"><span class="cl-check-t">' + esc(d) + "</span></li>").join("") + "</ul>");
     if (x.deliverNote) a.push('      <p class="cl-sub">' + esc(x.deliverNote) + "</p>");
-    a.push('      <h4 class="cl-h-quiet">' + ico("said") + "What they told you</h4>");
-    a.push('      <ul class="cl-said">' + cw.stated.map((s) => "<li>" + rich(s) + "</li>").join("") + "</ul>");
+    a.push('      <button type="button" class="linkish cl-told-b" popovertarget="' + id + '-told">What they told you<span>, ' + cw.stated.length + " points</span></button>");
+    a.push('      <div class="cl-told" id="' + id + '-told" popover="manual" role="dialog" aria-labelledby="' + id + '-told-h"><header><div><h4 id="' + id + '-told-h" tabindex="-1" autofocus>What they told you</h4><p class="cl-sub">Week ' + w + ", " + cw.stated.length + ' points</p></div><button type="button" class="icon-btn" popovertarget="' + id + '-told" popovertargetaction="hide" aria-label="Close">' + ico("shut") + "</button></header>");
+    a.push('      <ul class="cl-said">' + cw.stated.map((s) => "<li>" + rich(s) + "</li>").join("") + "</ul></div>");
     a.push("    </section>");
     a.push('    <section class="cl-blk cl-datebox" aria-labelledby="' + id + '-dates">');
     a.push('      <h4 id="' + id + '-dates">Dates</h4>');

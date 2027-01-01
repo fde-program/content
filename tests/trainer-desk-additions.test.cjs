@@ -42,8 +42,8 @@ test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded 
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
   const h = T.rosterHTML(burn(), 'C12');
   assert.match(h, /<caption class="vh">AI use today, by learner<\/caption>/);
-  assert.doesNotMatch(h, /Whole site/, 'the whole-site meters moved to the chart card');
-  assert.match(T.siteHTML(burn().site), /Whole site, lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
+  assert.doesNotMatch(h, /Whole site/, 'the whole-site meters have their own strip, not a column in this table');
+  assert.match(T.siteHTML(burn().site), /Lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
   assert.equal(T.siteHTML(null), '', 'trainers do not');
   assert.match(h, /data-open="a{32}">Synthetic Learner Alpha<\/button>/);
   assert.match(h, /Synthetic &lt;b&gt;Beta&lt;\/b&gt;/, 'names are text');
@@ -72,11 +72,11 @@ test('AC-DADD-2: AI use: AI today, AI flags and Last 7 days, with no Paused colu
   const ai = { metered: true, today: { usd: 0.9, n: 40, byFeature: { reading: { usd: 0.4, n: 12 } } }, limit: 1, paused: null, trend: [{ date: '2026-12-06', usd: 0.5, n: 20 }, { date: '2026-12-07', usd: 0.9, n: 40 }] };
   const h = T.aiTabHTML(ai, { id: A, name: 'Synthetic Learner Alpha' });
   assert.match(h, /<h3>AI today<\/h3>/);
-  assert.match(h, /<dt>Ask requests<\/dt><dd class="num">12<\/dd>/, 'Ask is the meter feature "reading"');
+  assert.match(h, /<dt>Of those, Ask<\/dt><dd class="num">12<\/dd>/, 'Ask is the meter feature "reading"');
   assert.equal(T.ASK_FEATURE, 'reading');
   assert.doesNotMatch(h, /Lead messages/, 'the client lead box below has those counts');
-  assert.match(h, /<dt>App spend \(model key\)<\/dt><dd class="num">\$0\.00<\/dd>/, 'no app calls yet: zeros');
-  assert.match(h, /<dt>App requests<\/dt><dd class="num">0<\/dd>/);
+  assert.match(h, /<h3>Their own app<\/h3><\/div><p class="meter"><b class="num">\$0\.00<\/b>/, 'no app calls yet: zeros');
+  assert.match(h, /<dt>Answered<\/dt><dd class="num">0<\/dd>/);
   assert.match(h, /<h3>AI flags<\/h3>/);
   assert.match(h, /<b>Injection try<\/b> In Ask\./);
   assert.equal((h.match(/<ul class="audit">(.*?)<\/ul>/s)[1].match(/<li>/g) || []).length, 1, 'only injection tries are listed; a distress flag is answered on Overview');
@@ -84,7 +84,8 @@ test('AC-DADD-2: AI use: AI today, AI flags and Last 7 days, with no Paused colu
   assert.match(h, /never what it said/);
   assert.match(h, /<h3>Last 7 days<\/h3>/);
   const days = /<ol class="d7">(.*?)<\/ol>/s.exec(h)[1].split('</li>').filter(Boolean).map((d) => d.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
-  assert.deepEqual(days, ['20 requests Sun Sun, Dec 6, $0.50', '40 requests Mon Mon, Dec 7, $0.90'], 'each day says its date, its requests and what it cost');
+  assert.equal(days.length, 7);
+  assert.deepEqual(days.slice(5), ['Sun, Dec 6: $0.50 . Sun 6', 'Mon, Dec 7: $0.90 . Today 7'], 'each day says its date and what it cost');
   assert.doesNotMatch(h, /Paused/, 'no per-day Paused column: the meter does not store it per day');
 });
 
@@ -93,14 +94,14 @@ test('AC-DADD-2b: AI use tab shows the learner app gateway spend, requests today
   T.state.data = burn();
   const ai = { metered: true, today: { usd: 0.2, n: 5, byFeature: { 'learner-gateway': { usd: 0.4567, n: 60, req: 63, peak: 14 } } }, limit: 1, paused: null, trend: [] };
   const h = T.aiTabHTML(ai, { id: A, name: 'Synthetic Learner Alpha' });
-  assert.match(h, /<dt>App spend \(model key\)<\/dt><dd class="num">\$0\.46<\/dd>/);
-  assert.match(h, /<dt>App requests<\/dt><dd class="num">63<\/dd>/);
-  assert.match(h, /<dt>App busiest minute<\/dt><dd class="num">14<\/dd>/);
+  assert.match(h, /<h3>Their own app<\/h3><\/div><p class="meter"><b class="num">\$0\.46<\/b> <span class="muted">today</);
+  assert.match(h, /<dt>Requests<\/dt><dd class="num">63<\/dd>/);
+  assert.match(h, /<dt>Busiest minute<\/dt><dd class="num">14<\/dd>/);
 });
 
 // ---- learner panel: tabs, weekly report under the name, scores and AI use together, Delete on Access
 test('AC-DADD-3: learner panel: Practice and AI tab, weekly report under the name, Delete their data on Access', () => {
-  const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-ai-use.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
+  const D = load(['assets/js/trainer-ui.js', 'assets/js/trainer-leads.js', 'assets/js/trainer-ai-use.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const l = { id: A, name: 'Synthetic Learner Alpha', role: 'learner', cohort: 'C12', furthestDay: 3 };
   const html = D.learnerHTML(l, null, 'overview', true, { reset: true, move: true, rollback: true, only: false });
   assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'practice', 'access']);
@@ -125,7 +126,7 @@ test('AC-DADD-3: learner panel: Practice and AI tab, weekly report under the nam
 
 // ---- section 8: one cohort picker
 test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the roster lost its own picker and Refresh', () => {
-  const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
+  const D = load(['assets/js/trainer-ui.js', 'assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const S = D.state;
   const el = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
   S.el = el;
@@ -144,7 +145,7 @@ test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the r
   assert.match(el.innerHTML, /Synthetic Learner Alpha/);
   assert.match(el.innerHTML, /Where everyone is: Cohort 12/, 'one board per cohort with dates');
   assert.match(el.innerHTML, /<b>Cohort 13<\/b> has no start date yet/, 'a cohort with no dates says so');
-  assert.match(el.innerHTML, /id="dk-nd-h">1 needs you<\/h2><ul><li class="dk-nd-r">.*Synthetic Learner Alpha <span class="dk-nd-at">Cohort 12<\/span>/s, 'one list for every cohort, each name with its cohort');
+  assert.match(el.innerHTML, /id="dk-nd-h">1 needs you<\/h2><p class="dk-nd-wait">Still checking.*?<\/div><div class="dk-nd-in"><ul><li class="dk-nd-r">.*Synthetic Learner Alpha <span class="dk-nd-at">Cohort 12<\/span>/s, 'one list for every cohort, each name with its cohort');
   assert.equal(el.innerHTML.match(/class="dk-nd"/g).length, 1, 'one list, not one per cohort');
   assert.equal(D.groups().length, 2);
   for (const id of ['id="ov-cohort"', 'id="ov-refresh"', 'id="rep-name"']) assert.ok(!page.includes(id), id + ' is gone from the roster');

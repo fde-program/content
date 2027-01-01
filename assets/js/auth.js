@@ -11,6 +11,42 @@
   const AUTH_BASE = document.currentScript && document.currentScript.src
     ? new URL(".", document.currentScript.src).href
     : "assets/js/";
+  // What the service last answered, kept for this tab so a page seen before opens with it while it asks again. Only this
+  // sign-in can read it, for 12 hours, and signing out clears it. A learner's code is never kept.
+  const KEPT = "fde-keep:";
+  function sum(s) { let n = 5381; for (const c of String(s)) n = (n * 33 ^ c.charCodeAt(0)) >>> 0; return n.toString(36); }
+  window.FDE_KEEP = {
+    get(name) {
+      try {
+        const t = localStorage.getItem(TOKEN_KEY), k = t && JSON.parse(sessionStorage.getItem(KEPT + name));
+        return k && k.who === sum(t) && Date.now() - k.at < 432e5 ? k : null;
+      } catch (e) { return null; }
+    },
+    put(name, body) {
+      try {
+        const t = localStorage.getItem(TOKEN_KEY);
+        if (t && body) sessionStorage.setItem(KEPT + name, JSON.stringify({ who: sum(t), at: Date.now(), body }));
+      } catch (e) { /* private mode or full: the page asks as before */ }
+    },
+    // Reads each [path, shape] nobody is waiting for, one after the other, unless it was read in the last five minutes.
+    async ahead(list) {
+      for (const [path, shape] of list) {
+        const had = this.get(path), t = RUN && localStorage.getItem(TOKEN_KEY);
+        if (!t) return;
+        if (had && Date.now() - had.at < 3e5) continue;
+        try {
+          const r = await fetch(RUN + path, { headers: { authorization: "Bearer " + t } }), body = r.ok && await r.json();
+          if (!body || !body.ok || localStorage.getItem(TOKEN_KEY) !== t) return;
+          this.put(path, shape ? shape(body) : body);
+        } catch (e) { return; }
+      }
+    },
+    clear() {
+      try { Object.keys(sessionStorage).filter(k => k.startsWith(KEPT)).forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* private mode */ }
+    }
+  };
+  // The connection to the service opens while the page is still loading.
+  if (RUN && document.head) { const l = document.createElement("link"); l.rel = "preconnect"; l.href = RUN; l.crossOrigin = "anonymous"; document.head.appendChild(l); }
   function get() {
     let idt = null;
     try { idt = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
@@ -33,6 +69,7 @@
     if (token) localStorage.setItem(TOKEN_KEY, token);
   }
   function clear() {
+    window.FDE_KEEP.clear();
     localStorage.removeItem(KEY);
     localStorage.removeItem(TOKEN_KEY);
   }
@@ -130,7 +167,7 @@
         '<div class="lc-brand">FDE program</div>' +
         (look ? '<h2 id="login-title">Sign in</h2>'
           : '<h2 id="login-title">Sign in to continue</h2>' +
-            '<p>Use the access code from your trainer. It connects saved readings, checks, and surveys to your learner profile.</p>') +
+            '<p>Use the access code from your trainer. It connects saved readings and checks to your learner profile.</p>') +
         '<label class="lc-label" for="fde-access-code">' + (look ? "Access code from your trainer" : "Access code") + '</label>' +
         '<input id="fde-access-code" type="text" class="lc-input" autocomplete="off" spellcheck="false" maxlength="128" aria-describedby="login-error">' +
         '<button class="btn lc-go" type="button">Sign in</button>' +
@@ -286,6 +323,18 @@
     } catch (e) { /* the bell stays away; nothing else depends on it */ }
   }
 
+  // Resolves once no sign-in card or privacy notice is up or on its way. What opens by itself (the day's video, a tour)
+  // waits for it: a window opened over the notice would leave the learner with nothing that answers a press.
+  let clearNow;
+  window.FDE_FIRST_VISIT_CLEAR = new Promise(resolve => { clearNow = resolve; });
+  // While a card is up, the page's own shortcuts (V, /, ?, the arrows) don't reach the page behind it.
+  if (window.addEventListener) window.addEventListener("keydown", e => {
+    if (!document.querySelector(".login-overlay") || document.querySelector("dialog[open]")) return;
+    const palette = (e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "k";
+    const typing = e.target && e.target.matches && e.target.matches("input:not([type=checkbox])");
+    if (palette || (!typing && !["Tab", "Enter", " ", "Escape"].includes(e.key))) e.stopPropagation();
+  }, true);
+
   window.FDE_getIdentity = get;
   window.FDE_ensureSession = ensureSession;
   document.addEventListener("DOMContentLoaded", () => {
@@ -295,10 +344,10 @@
     if (RUN && emailLinkInHash()) {
       loadEmailSignin().then(() => {
         const link = window.FDEEmailSignin.takeLink();
-        if (!link) return;
+        if (!link) { clearNow(); return; }
         window.FDEEmailSignin.showLink(link, signedInByEmail, nextLook());
         holdTab(document.querySelector(".login-overlay"));
-      }).catch(() => { if (!get()) overlay(); });
+      }).catch(() => { if (get()) clearNow(); else overlay(); });
       initAiAndBell(get());
       return;
     }
@@ -306,9 +355,9 @@
     if (idt) { window.FDE_IDENTITY = idt; if (idt.role === "trainer") document.body.classList.add("is-trainer"); if (idt.role === "qc") document.body.classList.add("is-qc"); trainerNav(idt); leadNav(idt); badge(idt); }
     if (idt && idt.role === "learner") {
       loadScriptOnce(AUTH_BASE + "privacy-notice.js", () => !!window.FDEPrivacyNotice)
-        .then(() => window.FDEPrivacyNotice.check())
-        .catch(() => { /* the notice never blocks learning */ });
-    }
+        .then(() => window.FDEPrivacyNotice.check(clearNow))
+        .catch(() => { clearNow(); /* the notice never blocks learning */ });
+    } else if (idt) clearNow();
     // Only someone with no saved identity is asked to sign in. (Trainers and owners
     // have an identity too; tying this to the learner check above sent them back to
     // the sign-in card on every page load.)

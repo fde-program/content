@@ -7,7 +7,7 @@
 <meta name="fde-day" content="w01d5">
 <meta name="fde-concepts" content="llm-client-architecture">
 <title>W1·D5 — Build the LLM API Client | FDE program</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261227">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261231">
 <script src="../../assets/js/theme.js"></script>
 </head>
 <body>
@@ -39,7 +39,7 @@
         <div class="meta">
           <span><b>Week 1</b> · Day 5</span>
           <span>Build &amp; Assessment Day</span>
-          <span class="core30-meta" data-core-words="1423" title="Required path: measured reading, essential diagram, one objective-aligned interaction with feedback, and the six-question check. Optional details are outside the cap."><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check · ~21 min required</span>
+          <span class="core30-meta" data-core-words="1405" title="Required path: measured reading, essential diagram, one objective-aligned interaction with feedback, and the six-question check. Optional details are outside the cap."><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check · ~21 min required</span>
         </div>
         <p class="summary">Four days of ideas come together today in one piece of code: the <strong>LLM API
         client</strong>, the part of your application that talks to a model and behaves itself in production. Building
@@ -303,9 +303,7 @@ def ask(prompt):
           <li><strong>Unhappy path.</strong> Are timeouts, 429s and malformed responses tested with a fake model, so the
           suite spends no tokens and doesn't flake?</li>
         </ul>
-        <p>Then hand in the rest of Week 1: your prompt library, your readout and the
-        <a href="survey.html">Week 1 feedback form</a>. Your answers keep the next four weeks aimed at where you
-        are.</p>
+        <p>Then hand in the rest of Week 1: your prompt library and your readout.</p>
       </section>
 
       <details class="deep w1-optional step extra" data-core="optional" data-diagram="0" data-step="8">
@@ -372,7 +370,7 @@ def ask(prompt):
       <div class="side-nav">
         <a class="snav-btn" href="d4.html">◂ Back</a>
         <button class="snav-btn goals" type="button" data-modal="goals-modal">◎ Daily goals</button>
-        <a class="snav-btn snav-next" href="survey.html">Week 1 feedback →</a>
+        <a class="snav-btn snav-next" href="../w02/w02d1.html">Week 2, Day 1 — RAG fundamentals &amp; chunking →</a>
       </div>
     </aside>
 
@@ -410,13 +408,11 @@ def ask(prompt):
       <li><b>③</b> <b>Prompt library, submitted.</b> Your best prompts pulled into named, documented, reusable templates.</li>
       <li><b>Project:</b> open your pull request to your fork's main by noon, with the demo, your honest read of the system and your tickets. Codex reviews it then, and your fixes are due by about 2 PM. You demo it on Monday at 10:30 AM</li>
     </ul>
-    <p class="goals-foot">Last day of Week&nbsp;1. Once you've shipped, please complete the <a href="survey.html">Week&nbsp;1
-    survey</a>. It takes two minutes and keeps the next four weeks aimed at where the cohort actually is.</p>
+    <p class="goals-foot">Last day of Week&nbsp;1. Once you've shipped, Week&nbsp;2 opens on Monday.</p>
   </div>
 </div>
 
 <script>
-window.FDE_NEXT = { label: "Week 1 survey →", href: "survey.html" };
 window.DIAGRAM = {
   title: "LLM API client · built in layers",
   width: 470, height: 540,
