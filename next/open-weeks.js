@@ -14,7 +14,7 @@ window.FDE_OPEN_WEEKS = [1, 2, 3, 4];
      version  weeks where it gets its own lesson files: "v2" means w01d1v2.html in place of w01d1.html
    A login in no listed batch (cohort 2480), a trainer, a signed-out visitor and any error keep the list and pages above.
    While a batch is listed, a signed-in learner's browser asks which batch they are in, once an hour, and remembers it.
-   With an empty list nothing below runs: no request, nothing saved.
+   With an empty list no request is made, and nothing is saved for a login this browser doesn't already remember.
    To open batch 2512's Week 2 by hand, make its list open: [1, 2]. To turn its pages off again, empty the list. */
 window.FDE_BATCHES = [{ cohort: "2512", open: [1], version: { 1: "v2", 2: "v2" } }];
 /* The titles of each version's weeks, for the curriculum page, the search box, Ask and the trainer desk. The pages are built by next/tools/build-v2.cjs, which reads these titles too. */
@@ -51,6 +51,7 @@ window.FDE_LEAD_PAGE = true;
 
 (function () {
   "use strict";
+  var ALL = window.FDE_OPEN_WEEKS;   // every other login's weeks, before a batch's own list replaces them
   var RULE = batchRule();
   if (RULE) applyRule(RULE);
   var OPEN = window.FDE_OPEN_WEEKS;
@@ -60,6 +61,7 @@ window.FDE_LEAD_PAGE = true;
   }
   function isOpen(w) { return OPEN.indexOf(w) !== -1; }
   window.FDE_weekOpen = isOpen;
+  refresh();
 
   function role() {
     try { var i = JSON.parse(localStorage.getItem("fde_identity") || "null"); return i && i.role; } catch (e) { return ""; }
@@ -82,11 +84,17 @@ window.FDE_LEAD_PAGE = true;
     var c = String(cohort || "").trim().toLowerCase();
     return c && (window.FDE_BATCHES || []).filter(function (b) { return String(b.cohort).trim().toLowerCase() === c; })[0] || null;
   }
-  // What this browser remembers: the batch, and (v) which weeks it reads in another version, so batch-gate.js can tell
-  // before anything on a v2 page runs. Rewritten when the list above changed since. False when storage is full or blocked.
+  // What this browser remembers: the batch, (v) which weeks it reads in another version, so batch-gate.js can tell before
+  // anything on a v2 page runs, and (o) its open weeks, which a page falls back on when this file fails to load (the script
+  // after this one's tag). Rewritten when the lists above changed since. False when storage is full or blocked.
   function remember(k, cohort, at) {
     var r = ruleFor(cohort);
-    try { localStorage.setItem("fde_batch", JSON.stringify({ k: k, c: String(cohort || "").slice(0, 40), at: at, v: (r && r.version) || {} })); return true; } catch (e) { return false; }
+    try { localStorage.setItem("fde_batch", JSON.stringify({ k: k, c: String(cohort || "").slice(0, 40), at: at, v: (r && r.version) || {}, o: openFor(r) })); return true; } catch (e) { return false; }
+  }
+  function openFor(r) { return r && Array.isArray(r.open) ? r.open : ALL; }
+  function refresh() {
+    var b = saved();
+    if (b && JSON.stringify(b.o) !== JSON.stringify(openFor(ruleFor(b.c)))) remember(b.k, b.c, b.at);
   }
   function batchRule() {
     if (!(window.FDE_BATCHES || []).length || role() === "trainer") return null;
@@ -232,6 +240,8 @@ window.FDE_LEAD_PAGE = true;
       '<p>This week is still being moved to the new site. You can see what it covers on the curriculum page.</p>' +
       '<a class="btn btn-primary" href="index.html#week-' + w + '">Back to the curriculum</a>';
     main.hidden = true;
+    var old = document.querySelector(".lock-gate");   // put there by the page itself while this file was missing
+    if (old) old.parentNode.removeChild(old);
     main.parentNode.insertBefore(box, main);
   }
 
