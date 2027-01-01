@@ -1,0 +1,550 @@
+{
+ "ok": true,
+ "note": "Week 5 opened only for this run, by the local server. next/open-weeks.js is unchanged.",
+ "checks": [
+  {
+   "check": "w05d1.html 1440 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 dark running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 dark running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 dark running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 dark running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 dark next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 dark next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 dark next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 dark next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 dark running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 dark running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 dark running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 dark running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 dark next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 dark next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 dark next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 1440 dark next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 dark running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 dark running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 dark running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 dark running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 dark next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 dark next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 dark next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 1440 dark next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 dark running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 dark running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 dark running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 dark running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 dark next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 dark next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 dark next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 1440 dark next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 dark running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 dark running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 dark running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 dark running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 dark next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 dark next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 dark next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 1440 dark next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 390 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 390 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 390 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 390 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 390 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 390 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 390 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 390 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 390 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 390 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 390 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 390 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 390 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 390 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 390 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d2.html 390 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 390 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 390 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 390 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 390 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 390 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 390 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 390 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d3.html 390 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 390 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 390 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 390 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 390 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 390 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 390 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 390 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d4.html 390 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 390 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 390 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 390 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 390 light running group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 390 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 390 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 390 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "w05d5.html 390 light next group: no date or name from any group",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "the download by click is the right file",
+   "ok": true
+  },
+  {
+   "check": "client-lead.html 1440 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "client-lead.html 1440 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "client-lead.html 1440 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "client-lead.html 1440 light next group: deadline is the group's own",
+   "ok": true
+  },
+  {
+   "check": "client-lead.html 390 light next group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "client-lead.html 390 light next group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "client-lead.html 390 light next group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "client-lead.html 390 light next group: deadline is the group's own",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light running group: no page errors",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light running group: no sideways scroll (0)",
+   "ok": true
+  },
+  {
+   "check": "w05d1.html 1440 light running group: no broken pictures",
+   "ok": true
+  },
+  {
+   "check": "as shipped, Week 5 is still locked for learners",
+   "ok": true
+  }
+ ]
+}

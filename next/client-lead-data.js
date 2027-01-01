@@ -188,11 +188,12 @@ window.CLIENT_LEAD = {
   "5": {
    "e": "juniper-vale",
    "label": "What's behind a storm claim",
-   "askLine": "I'd like the agent to follow all of it and show the trail, so my adjuster can check each step.",
+   "askLine": "Where it goes next should depend on the last answer, and on the notes and messages in the file.",
    "deliverHead": "",
    "deliverParts": [
-    "Last week's case agent, finished by Tuesday",
+    "Last week's case agent, finished by your ticket deadline",
     "A demo of an adjuster asking what's behind a storm claim, with the trail and a plain reason where it stops",
+    "Claims where the agent goes different ways, and why",
     "Your graph model on one page: what's in it, what stays out and why",
     "Proof the answers are right, including one claim with no connection and one with Neo4j switched off",
     "A one-page close-out: what you built, what you measured and what's still open",
