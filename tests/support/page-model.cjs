@@ -532,6 +532,14 @@ function compareRank(a, b) {
   return 0;
 }
 
+// next/open-weeks.js with its first `last` weeks open, for a test about a week that is or isn't open yet: it then
+// holds whichever weeks are open on the site. Pass it in openPage's `files`.
+function openThrough(last) {
+  const list = JSON.stringify(Array.from({ length: last }, (_, i) => i + 1));
+  const src = readRepo("next/open-weeks.js"), out = src.replace(/^window\.FDE_OPEN_WEEKS = \[[^\]]*\];/m, `window.FDE_OPEN_WEEKS = ${list};`);
+  if (!out.includes(`window.FDE_OPEN_WEEKS = ${list};`)) throw new Error("next/open-weeks.js no longer holds its list on one line");
+  return { "open-weeks.js": out };
+}
 function readRepo(relative) { return fs.readFileSync(path.join(ROOT, relative), "utf8"); }
 
 function loadPage(relative) {
@@ -740,4 +748,4 @@ function composite(foreground, background, alpha) {
   return foreground.map((channel, index) => Math.round(channel * alpha + background[index] * (1 - alpha)));
 }
 
-module.exports = { Document, StyleModel, parseStylesheet, loadPage, openPage, SERVICE, readRepo, hexRgb, luminance, contrast, contrastFromLuminance, composite, ROOT };
+module.exports = { Document, StyleModel, parseStylesheet, loadPage, openPage, SERVICE, readRepo, openThrough, hexRgb, luminance, contrast, contrastFromLuminance, composite, ROOT };

@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { openPage } = require("./support/page-model.cjs");
+const { openPage, openThrough } = require("./support/page-model.cjs");
 require("../next/cohort-days.js");
 require("../next/deadlines.js");
 
@@ -265,7 +265,7 @@ test("a holiday week reads the cohort's own dates once they are known", async ()
 
 test("the strip: weeks near the learner's own show ticks, other open weeks are narrow, locked weeks are a named number", async () => {
   const done = Object.fromEntries([1, 2, 3].flatMap((w) => [1, 2, 3, 4, 5].map((d) => [`w0${w}d${d}`, "done"])));
-  const hub = await openHub(undefined, { identity: null, stored: { "fde-d:v1": JSON.stringify({ days: done }) } });
+  const hub = await openHub(undefined, { identity: null, files: openThrough(4), stored: { "fde-d:v1": JSON.stringify({ days: done }) } });
   const sizes = () => hub.doc.querySelectorAll("#wk-tabs .wk-tab").map((t) => t.getAttribute("data-size"));
   assert.deepEqual(sizes(), ["small", "wide", "wide", "wide", ...Array(6).fill("locked")]);
   assert.ok(hub.doc.querySelector("#tab-w1 .tab-ok"), "a finished narrow week has its tick");
@@ -274,7 +274,7 @@ test("the strip: weeks near the learner's own show ticks, other open weeks are n
   assert.match(hub.doc.getElementById("tab-w5").textContent, /^Week 5, opens soon/);
   assert.equal(hub.doc.getElementById("tab-w5").getAttribute("title"), "Week 5, opens soon");
   assert.match(hub.doc.getElementById("tab-w8").textContent, /AI Observability$/, "the full phase name stays for screen readers");
-  const fresh = await openHub(undefined, { identity: null });
+  const fresh = await openHub(undefined, { identity: null, files: openThrough(4) });
   assert.deepEqual(fresh.doc.querySelectorAll("#wk-tabs .wk-tab").map((t) => t.getAttribute("data-size")).slice(0, 5), ["wide", "small", "small", "small", "locked"]);
   assert.equal(fresh.doc.querySelector("#tab-w2 .tab-ok"), null, "an unfinished one has none");
 });
