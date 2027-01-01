@@ -77,7 +77,7 @@
             { id: "gap", t: "TBD means we don't know. Blank here means there isn't one." }], beats: [] },
         { // What gets in, and who says so
           focus: [{ id: "lead", t: "Passing the checks means a link is worth reading, not that it's true." },
-            { id: "main", t: "The main database stays the source. You can wipe the graph and load it again." }],
+            { id: "main", t: "The main database stays the source. Approved links are saved there too, so you can wipe the graph and load it again." }],
           beats: [
             { k: "Maker's bulletin", note: "Says HV-P-335 may stand in for HV-P-330. A model proposes the link." },
             { k: "Shop lead", note: "Reads what passed the checks.", tone: "wait", hold: { who: "the shop lead", why: "A person decides whether a proposed link goes in." } },

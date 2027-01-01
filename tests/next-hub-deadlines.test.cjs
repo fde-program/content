@@ -73,10 +73,11 @@ test("AC-MORETIME-4: on Monday, January 4 the list still names 2480's Week 4 pul
   assert.ok(!row(list("2567", 4, 9), "early"));
 });
 
-test("the Week 5 pages name no group's date, as each group has its own", () => {
+test("the Week 5 pages name no group's date outside that group's own hidden note", () => {
   const fs = require("node:fs"), path = require("node:path");
+  const shared = (html) => html.replace(/<aside class="cohort-note"[^>]* data-cohort-note="[0-9A-Za-z-]+" hidden>[\s\S]*?<\/aside>/g, "");
   for (const dir of ["next", "weeks/w05"]) for (const f of fs.readdirSync(path.join(__dirname, "..", dir)).filter((n) => /^w05d\d.*\.(html|js)$/.test(n))) {
-    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", dir, f), "utf8"), /(Mon|Tues|Wednes|Thurs|Fri)day, (December|January|February) \d/, dir + "/" + f);
+    assert.doesNotMatch(shared(fs.readFileSync(path.join(__dirname, "..", dir, f), "utf8")), /(Mon|Tues|Wednes|Thurs|Fri)day, (December|January|February) \d/, dir + "/" + f);
   }
 });
 
