@@ -23,7 +23,15 @@
   var ctx = CTX[key] || { kind: "page", page: document.title.replace(/\s*[|·].*$/, ""), delivers: [] };
   if (ctx.kind === "hub" && F.currentDay) {
     var cd = F.currentDay();
-    if (cd && CTX[cd.id]) ctx = Object.assign({}, CTX[cd.id], { kind: "hub", page: "Curriculum, with " + CTX[cd.id].page.replace(/^Week \d+, /, "") + " up next", dayKey: cd.id });
+    var own = cd && window.FDE_versionOf && window.FDE_versionOf(cd.w) && versionCtx(cd);
+    if (cd && (own || CTX[cd.id])) ctx = Object.assign({}, own || CTX[cd.id], { kind: "hub", page: "Curriculum, with " + (own || CTX[cd.id]).page.replace(/^Week \d+, /, "") + " up next", dayKey: cd.id });
+  }
+
+  // the next day of a week this batch reads in another version, from the titles open-weeks.js put on the curriculum
+  function versionCtx(cd) {
+    var NAMES = F.WEEKDAYS_LONG, days = window.WEEKS[cd.w - 1].days.map(function (d, i) { return { d: i + 1, day: NAMES[i], t: d.t, s: d.s }; });
+    return { kind: "day", w: cd.w, d: cd.d, page: "Week " + cd.w + ", " + NAMES[cd.d - 1] + ": " + days[cd.d - 1].t,
+      delivers: days[cd.d - 1].s.split("; "), later: days.slice(cd.d), earlier: days.slice(0, cd.d - 1), goals: [] };
   }
 
   function suggestions() {

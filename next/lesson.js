@@ -492,7 +492,8 @@
   function runUrl() { return String(window.FDE_RUN_URL || "").replace(/\/$/, ""); }
   function sendPart(leaving) {
     clearTimeout(partTimer); partTimer = 0;
-    if (!DP || !cores.length || !runUrl() || typeof fetch !== "function" || qcLogin()) return;
+    if (!DP || !cores.length || !runUrl() || typeof fetch !== "function" || qcLogin() || window.FDE_LEAVING) return;   // FDE_LEAVING: open-weeks.js is moving to this batch's own page
+    if (window.FDE_BATCH_WAIT) { if (!leaving) window.FDE_BATCH_WAIT.then(function () { sendPart(false); }); return; }   // open-weeks.js is still asking which batch this is
     var body = JSON.stringify(dayPart());
     if (body === partSent) return;
     var tok = "";
@@ -513,13 +514,16 @@
   // A QC auditor's login is view-only and never counted as a learner, so its reading isn't sent.
   function qcLogin() { try { var i = JSON.parse(localStorage.getItem("fde_identity") || "null"); return !!(i && i.role === "qc"); } catch (e) { return false; } }
   function copyEarlierDays() {
-    if (copyBusy || !DP || !DP.copyBodies || !runUrl() || typeof fetch !== "function" || qcLogin()) return;
+    if (copyBusy || !DP || !DP.partsFor || !runUrl() || typeof fetch !== "function" || qcLogin() || window.FDE_LEAVING) return;
+    if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", copyEarlierDays); return; }   // open-weeks.js, further down the page, says which version each week is
     var tok = "";
     try { tok = localStorage.getItem("fde_session") || ""; } catch (e) { tok = ""; }
     if (!tok || !DP.copyPending(F.readStore(), DAY)) return;
     copyBusy = true;
     function go() {
-      var list = DP.copyBodies(F.readStore(), window.FDE_DAY_PARTS || {}, DAY);
+      if (window.FDE_BATCH_WAIT) { window.FDE_BATCH_WAIT.then(go); return; }
+      if (window.FDE_LEAVING) { copyBusy = false; return; }
+      var list = DP.copyBodies(F.readStore(), DP.partsFor(window.FDE_DAY_PARTS, window.FDE_DAY_PARTS_BY_VERSION, window.FDE_versionOf), DAY);
       (function next(i) {
         if (i >= list.length) { copyBusy = false; return; }
         var b = list[i];
@@ -532,11 +536,17 @@
       })(0);
     }
     if (window.FDE_DAY_PARTS) { go(); return; }
-    var sc = document.createElement("script");
-    sc.src = "day-parts.js";
-    sc.onload = go;
-    sc.onerror = function () { copyBusy = false; };
-    document.head.appendChild(sc);
+    // A batch with its own version of some weeks (open-weeks.js) counts those days by that version's chapters and checks.
+    var own = Object.keys(window.FDE_PAGE_VERSIONS || {}).some(function (v) { return Object.keys(window.FDE_PAGE_VERSIONS[v]).some(function (w) { return window.FDE_versionOf && window.FDE_versionOf(+w) === v; }); });
+    var stop = function () { copyBusy = false; };
+    function load(src, then) {
+      var sc = document.createElement("script");
+      sc.src = src;
+      sc.onload = then;
+      sc.onerror = stop;
+      document.head.appendChild(sc);
+    }
+    load("day-parts.js", own ? function () { load("day-parts-v2.js", go); } : go);
   }
 
   function checkStats() {

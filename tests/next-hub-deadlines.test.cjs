@@ -23,7 +23,7 @@ test("a normal week: tickets by the end of Tuesday, the pull request by Friday n
     ["tickets", "Write your tickets", "Due Tue 12/8", "Open tickets", "client-lead.html#requirements", false],
     ["pr", "Open your pull request", "Due Fri 12/11, noon", "Open it", "client-lead.html#requirements", false],
     ["interview", "AI interview", "Due Fri 12/11", "Start", "ai-interview.html", true],
-    ["design", "System design", "Due Fri 12/11", "Start", "system-design.html", true],
+    ["design", "System design", "Due Fri 12/11", "Start", "ai-interview.html?design", true],
   ]);
   const undone = work(HALF, "none");
   assert.equal(row(rows(undone, at(12, 8, 23, 59)), "tickets").state, "open");
@@ -73,10 +73,11 @@ test("AC-MORETIME-4: on Monday, January 4 the list still names 2480's Week 4 pul
   assert.ok(!row(list("2567", 4, 9), "early"));
 });
 
-test("the Week 5 pages name no group's date, as each group has its own", () => {
+test("the Week 5 pages name no group's date outside that group's own hidden note", () => {
   const fs = require("node:fs"), path = require("node:path");
+  const shared = (html) => html.replace(/<aside class="cohort-note"[^>]* data-cohort-note="[0-9A-Za-z-]+" hidden>[\s\S]*?<\/aside>/g, "");
   for (const dir of ["next", "weeks/w05"]) for (const f of fs.readdirSync(path.join(__dirname, "..", dir)).filter((n) => /^w05d\d.*\.(html|js)$/.test(n))) {
-    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", dir, f), "utf8"), /(Mon|Tues|Wednes|Thurs|Fri)day, (December|January|February) \d/, dir + "/" + f);
+    assert.doesNotMatch(shared(fs.readFileSync(path.join(__dirname, "..", dir, f), "utf8")), /(Mon|Tues|Wednes|Thurs|Fri)day, (December|January|February) \d/, dir + "/" + f);
   }
 });
 
@@ -109,6 +110,8 @@ test("late rows come first, then the nearest deadline", () => {
 });
 
 const LEARNER = { name: "Avery Quinn", role: "learner" };
+// 1 while next/open-weeks.js lists a batch with its own pages, else 0: only then does it ask which batch a login is in
+const LISTED = Number(/^window\.FDE_BATCHES = \[\{/m.test(require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/open-weeks.js"), "utf8")));
 const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "ai-ring.js", "open-weeks.js", "cohort-days.js", "deadlines.js", "hub-core.js", "hub.js"];
 const WEDNESDAY = at(12, 9);
 const route = (tickets, pr, read = true) => ({
@@ -122,6 +125,16 @@ const openHub = (body, options = {}) => openPage("next/index.html", {
 const list = (hub) => hub.doc.querySelectorAll("#due-list .due-row").map((li) => [li.getAttribute("data-due"), li.getAttribute("data-state")]);
 const line = (hub, key) => hub.doc.querySelector(`[data-due="${key}"] .due-s`).textContent;
 const asked = (hub) => hub.requests.filter((r) => r.url.endsWith("/me/progress")).length;
+
+test("AC-MORETIME-5: every deadline row starts with its icon, 2480's Week 4 pull request on January 4 too", async () => {
+  const hub = await openPage("next/index.html", {
+    run: SCRIPTS.slice(0, -1).concat("class-link.js", "hub.js"), now: new Date(2027, 0, 4, 9).getTime(), identity: LEARNER,
+    answer: (path) => (path === "/me/class-link" ? { ok: true, cohort: "2480", link: null } : undefined),
+  });
+  await hub.settle();
+  assert.deepEqual(hub.doc.querySelectorAll("#due-list .due-row").map((li) => [li.getAttribute("data-due"), li.children[0].tagName.toLowerCase()]),
+    ["early", "tickets", "pr", "interview", "design"].map((key) => [key, "svg"]));
+});
 
 test("the learner's work reaches the list from the one request the page already makes", async () => {
   const hub = await openHub(route(HALF, "merged"));
@@ -246,7 +259,7 @@ test("a holiday week reads the cohort's own dates once they are known", async ()
     await hub.settle(); await hub.settle();
     assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 signed off");
     assert.equal(line(hub, "interview"), "Due the week's last class day");
-    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1, "asked once");
+    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1 + LISTED, "asked once for the class link, and once for the batch while open-weeks.js lists one");
   }
 });
 

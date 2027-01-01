@@ -6,8 +6,8 @@ Research-first record for the Medium items in the Week 9 part of the 2026-12-02 
 
 ### Weeks 1 to 5 vocabulary in a Morrowfield week (d1, d2, d3, applied)
 
-- Curriculum anchor (not a vendor claim): Weeks 6 to 10 use the Morrowfield Payment Control persona (`docs/persona-communications.md`); "case data", "case summary", "cross-case", "case C-2201", "claims lead" and "claim decision" belong to the Weeks 1 to 5 loss-desk persona.
-- Lesson change: d1 drill, capability inventory, sink row and demo log now say merchant-uploaded documents, private payment records and payment hold fields; d2 drill, sandbox and fault practice say merchant account, merchant payment record, payment hold PH-2201 and cross-merchant requests; d3 human-review row and audit trace say "hold release above limit", payment operations reviewer and a synthetic payment-hold decision. The persona fixture's "another merchant's reservation data" (`assets/js/persona-communications-fixtures.js`) now says payment records.
+- Curriculum anchor (not a vendor claim): Weeks 6 to 10 use the Morrowfield Payment Control persona (then `docs/persona-communications.md`, retired with the persona practice; now `next/client-delivery-data.js`); "case data", "case summary", "cross-case", "case C-2201", "claims lead" and "claim decision" belong to the Weeks 1 to 5 loss-desk persona.
+- Lesson change: d1 drill, capability inventory, sink row and demo log now say merchant-uploaded documents, private payment records and payment hold fields; d2 drill, sandbox and fault practice say merchant account, merchant payment record, payment hold PH-2201 and cross-merchant requests; d3 human-review row and audit trace say "hold release above limit", payment operations reviewer and a synthetic payment-hold decision. The persona fixture's "another merchant's reservation data" (then `assets/js/persona-communications-fixtures.js`, retired with the persona practice) now says payment records.
 
 ### MCP authorization mechanics (d2, applied)
 

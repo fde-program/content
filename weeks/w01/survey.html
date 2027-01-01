@@ -3,55 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Week 1 — Weekly Survey | FDE program</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261227">
-<script src="../../assets/js/theme.js"></script>
+<meta name="robots" content="noindex">
+<title>Week 1 weekly survey | FDE program</title>
+<!-- Retired old page. The weekly survey is gone. This only forwards to the curriculum, keeping the address's
+     ?query and #hash for links people bookmarked or got in an email. Answers already saved in a browser
+     or sent to the program are untouched: no code here reads, moves or clears them. -->
+<script>
+(function () {
+  var l = window.location;
+  l.replace("../../next/index.html" + (l.search || "") + (l.hash || ""));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=../../next/index.html"></noscript>
+<link rel="canonical" href="../../next/index.html">
 </head>
 <body>
-<a class="skip-link" href="#survey">Skip to feedback form</a>
-<div class="topbar">
-  <div class="topbar-left">
-    <span class="brand"><a href="../../index.html"><b>FDE</b> program</a></span>
-    <a class="topnav" href="../../index.html">Home</a>
-  </div>
-  <nav class="topbar-center">
-    <a class="topnav" href="../../atlas/">FDE Mindset Atlas</a>
-    <a class="topnav" href="../../client-delivery.html">Client Delivery</a>
-    <a class="topnav" href="../../gauntlet.html">AI Interview</a>
-  </nav>
-  <div class="topbar-right"></div>
-</div>
-
-<main class="wrap">
-  <section class="survey" id="survey" tabindex="-1"></section>
-  <noscript>
-    <section class="survey" aria-labelledby="survey-static-title">
-      <h2 id="survey-static-title">Week 1 feedback · static fallback</h2>
-      <p>The saved survey requires JavaScript. You can still complete the authoritative feedback workflow using the weekly feedback form.</p>
-      <p><a class="btn" href="https://forms.office.com/pages/responsepage.aspx?id=iuJja_motUeqQJfiMSFRZMU3bOO2vNdAiSFsti9sgKVUQkhYWEhIRzJSWjNOVVM5REFOU0tWT0JXQyQlQCN0PWcu&amp;route=shorturl" rel="noopener">Open feedback form</a></p>
-    </section>
-  </noscript>
+<main>
+  <p>The weekly survey has been retired. <a href="../../next/index.html">Open the curriculum</a>.</p>
 </main>
-
-<footer class="foot">FDE program · Week 1 weekly feedback — your numbers keep the program calibrated</footer>
-
-<script>
-window.SURVEY = {
-  week: "01",
-  title: "Week 1 — How did it go?",
-  topics: [
-    "Mon · LLM fundamentals (context, tokens, sampling, hallucination)",
-    "Tue · Model selection + API integration patterns",
-    "Wed · Prompt engineering + FDE Situation (model requirements)",
-    "Thu · Token optimization + output guardrails",
-    "Fri · Code review + cloud parity + prompt library + executive/technical readout",
-    "Project work (your brownfield project)",
-    "Weekly system-design challenge"
-  ]
-};
-</script>
-<script src="../../assets/js/roster.js?v=20260706"></script>
-<script src="../../assets/js/auth.js?v=20261203-e"></script>
-<script src="../../assets/js/survey.js"></script>
 </body>
 </html>

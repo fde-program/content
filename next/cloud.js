@@ -1,6 +1,9 @@
 /* cloud.js: Cloud and certifications (next/certifications.html). The address says what shows: a tab, an exam part or
    a practice step, so every link lands, Back works and nothing here is saved or sent. The cloud switch and the
-   Week 6 checklist are reading.js's. */
+   Week 6 checklist are reading.js's.
+   This week opens on the week's own cloud lessons and offers its practice under them. Saved progress is read, never
+   written: a week nobody has named, and a visitor who isn't signed in, get no day rows rather than a wrong "Not
+   started". */
 (function () {
   "use strict";
   var D = document, root = D.documentElement, F = window.FDE || {};
@@ -116,20 +119,78 @@
     land(form.querySelector(".cc-ans > div"));
   }
 
+  function signedIn() { return !!(window.FDE_LEARNER && window.FDE_LEARNER.signedIn()); }
+  // The days with a cloud part, as the Lessons tab lists them, so This week and that tab can never disagree.
+  function cloudDays(w) {
+    return all("#provider-pages [data-day]").filter(function (a) { return +a.getAttribute("data-day").slice(1, 3) === w; });
+  }
+  function dayState(a) { var id = a.getAttribute("data-day"); return F.dayState(id) === "done" ? "done" : lessonStarted(id) ? "in-progress" : "not-started"; }
+  function brand() { return { aws: "AWS", gcp: "Google Cloud" }[cloud()] || ""; }   // "" while both are on
+  var SAID = { done: "Done", "in-progress": "Started", "not-started": "Not started" };
+  var COUNT = ["no", "One", "Two", "Three", "Four", "Five"];
+
   function drawWeeks() {
-    var now = myWeek();
+    var now = myWeek(), know = signedIn();
     all(".cc-weeks li").forEach(function (li) {
       var w = +li.getAttribute("data-week"), a = li.querySelector("a"), open = isOpen(w);
+      // Signed out, or a week with no cloud lesson of its own: the card counts nothing and claims nothing.
+      var days = opened(w) && know ? cloudDays(w) : [], done = days.filter(function (d) { return dayState(d) === "done"; }).length;
       mark(li, "data-now", w === now);
       li.querySelector(".cc-wk").textContent = "Week " + w + (w === now ? ", now" : "");
-      li.querySelector(".cc-state").textContent = opened(w) ? "About 15 minutes" : "Opens with the week";
+      li.querySelector(".cc-state").textContent = !opened(w) ? "Opens with the week" : !days.length ? "About 15 minutes"
+        : (done === days.length ? "All " + done : done + " of " + days.length) + " " + (brand() || "cloud") + " lessons done";
+      bars(li, days);
       if (open) { a.setAttribute("href", "#practice-w" + w); a.removeAttribute("aria-disabled"); }
       else { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); a.setAttribute("role", "link"); }
     });
     var p = D.getElementById("practice-w" + now), lead = D.getElementById("cc-lead");
-    if (!p) { lead.removeAttribute("data-week"); lead.replaceChildren.apply(lead, plainLead); return; }
-    if (lead.getAttribute("data-week") === String(now)) return;
-    lead.setAttribute("data-week", String(now));
+    if (!p) { lead.removeAttribute("data-key"); lead.replaceChildren.apply(lead, plainLead); return; }
+    var days = know ? cloudDays(now) : [];
+    var key = now + cloud() + days.map(dayState).join(" ");
+    if (lead.getAttribute("data-key") === key) return;
+    lead.setAttribute("data-key", key);
+    if (days.length) weekLead(lead, now, p, days); else practiceLead(lead, now, p);
+    names();
+  }
+  function bars(li, days) {
+    var bar = li.querySelector(".cc-bar"), state = li.querySelector(".cc-state");
+    if (!days.length) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = el("span", "cc-bar"); bar.setAttribute("aria-hidden", "true"); state.parentNode.insertBefore(bar, state); }
+    bar.replaceChildren.apply(bar, days.map(function (d) { var i = el("i"); mark(i, "data-done", dayState(d) === "done"); return i; }));
+  }
+  // This week: the week's own cloud lessons, then its practice. The first lesson not done holds the one solid button.
+  function weekLead(lead, w, p, days) {
+    var list = el("ol", "cc-days"), next = null, kids;
+    days.forEach(function (a) {
+      var state = dayState(a), day = a.getAttribute("data-day").slice(4), row = el("span", "cc-dayr");
+      var name = el("span", "cc-dayt", a.textContent.replace(/^Day \d+:\s*/, "")), word = el("span", "state", SAID[state]);
+      word.setAttribute("data-state", state);
+      if (!next && state !== "done") { next = { a: a, state: state, day: day }; name.setAttribute("data-next", ""); }
+      row.append(name, word);
+      list.appendChild(el("li")).append(el("span", "cc-dayn", "Day " + day), row);
+    });
+    kids = [el("h3", null, "Week " + w + " on " + (brand() || "both clouds")),
+      el("p", null, brand() ? "Each lesson opens at its " + brand() + " part." : "Each lesson opens at both clouds’ parts."), list];
+    if (next) {
+      var go = el("a", "btn cc-go", (next.state === "in-progress" ? "Continue Day " : "Start Day ") + next.day);
+      go.href = next.a.getAttribute("href") + "#cloud";
+      var row = el("p", "cc-row");
+      row.appendChild(go);
+      kids.push(row);
+    }
+    kids.push(thenPractice(w, p, !next));
+    lead.replaceChildren.apply(lead, kids);
+  }
+  // Once every lesson is done the practice is the only thing left, so its button is the solid one.
+  function thenPractice(w, p, solid) {
+    var box = el("div", "cc-then"), title = p.getAttribute("data-title"), n = all(".cc-steps li", p).filter(fits).length;
+    var go = el("a", "btn " + (solid ? "cc-go" : "btn-outline"), "Practice questions");
+    go.href = "#practice-w" + w;
+    box.append(el("h4", null, "Then practice: " + title.charAt(0).toLowerCase() + title.slice(1)),
+      el("p", "cc-quiet", (COUNT[n] || n) + " questions, about 15 minutes. No cloud account needed."), go);
+    return box;
+  }
+  function practiceLead(lead, now, p) {
     var list = el("ol", "cc-qs"), row = el("p", "cc-row"), start = el("a", "btn cc-go", "Start practice");
     all(".cc-steps li", p).forEach(function (step) {
       var li = el("li"), col = step.getAttribute("data-col");
@@ -140,7 +201,6 @@
     start.href = "#practice-w" + now;
     row.append(start, el("span", "cc-quiet", "Week " + now + ". About 15 minutes. No cloud account needed."));
     lead.replaceChildren(el("h3", null, p.getAttribute("data-title")), p.querySelector(".cc-said").cloneNode(true), list, row);
-    names();
   }
   function names() {
     var word = { aws: "AWS", gcp: "Google Cloud" }[cloud()] || "each cloud";
@@ -154,13 +214,13 @@
     return saved === "in-progress" || F.dayState(id) === "done" || (!saved && F.dayPct(id) > 0);
   }
   function drawStarted() {
-    var signedIn = !!(window.FDE_LEARNER && window.FDE_LEARNER.signedIn()), rows = all(".rd-objs [data-lessons]"), on = {};
-    rows.forEach(function (r) { on[r.getAttribute("data-objective")] = signedIn && r.getAttribute("data-lessons").split(" ").some(lessonStarted); });
+    var know = signedIn(), rows = all(".rd-objs [data-lessons]"), on = {};
+    rows.forEach(function (r) { on[r.getAttribute("data-objective")] = know && r.getAttribute("data-lessons").split(" ").some(lessonStarted); });
     var any = Object.keys(on).some(function (k) { return on[k]; });
     mark(D.body, "data-progress", any);
     D.querySelector(".cc-legend").hidden = !any;
-    D.querySelector(".cc-signin").hidden = signedIn;
-    all(".cc-bar i").forEach(function (i) { mark(i, "data-started", on[i.getAttribute("data-objective")]); });
+    D.querySelector(".cc-signin").hidden = know;
+    all(".cc-doms .cc-bar i").forEach(function (i) { mark(i, "data-started", on[i.getAttribute("data-objective")]); });
     rows.forEach(function (r) {
       var yes = on[r.getAttribute("data-objective")];
       mark(r, "data-started", yes);
@@ -173,7 +233,8 @@
     });
   }
 
-  function onCloud() { names(); route("stay"); }
+  function onCloud() { names(); drawWeeks(); route("stay"); }
+  function onProgress() { drawWeeks(); drawStarted(); }
 
   function boot() {
     h1 = D.getElementById("cc-title");
@@ -208,7 +269,7 @@
     D.addEventListener("fde-cloud-path-change", onCloud);
     window.addEventListener("fde-cloud-path-change", onCloud);
     D.addEventListener("fde-work-known", drawWeeks);
-    D.addEventListener("fde-learner-progress", drawStarted);
+    D.addEventListener("fde-learner-progress", onProgress);
     window.addEventListener("hashchange", function () { route("move"); });
     names();
     drawWeeks();

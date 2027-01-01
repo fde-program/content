@@ -19,6 +19,21 @@
 .us-said[data-bad] { color: var(--fault); }
 #ai-top > .us-said:not(:empty) { margin-bottom: 16px; padding: 0 8px; }
 
+/* ---------- Whole site today: its own strip, never mixed into a cohort's numbers ---------- */
+.ai-site-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 40px; align-items: start; }
+.ai-site-head h2 { margin: 0; }
+.ai-site-head p { margin: 2px 0 0; font-size: var(--t-small); color: var(--text-muted); }
+.ai-site { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 12px 24px; margin: 0; }
+.ai-site div { display: grid; gap: 6px; font-size: var(--t-small); color: var(--text-muted); }
+@media (min-width: 900px) { .ai-site-card { grid-template-columns: auto minmax(0, 1fr); } }
+
+/* ---------- Your model key: one full-width card, in three columns where there is room ---------- */
+.ai-key .kp-main, .ai-key .kp-side { grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 800px) {
+  .ai-key .kp-grid[data-full]:has(> .kp-envcard:not([hidden])) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.7fr); }
+  .ai-key .kp-grid[data-full]:has(> .kp-envcard:not([hidden])) > .kp-envcard { grid-column: auto; }
+}
+
 /* ---------- The table ---------- */
 .us-tbl th, .us-tbl td { padding-block: 14px; }
 .us-tbl thead th { padding-block: 10px; }

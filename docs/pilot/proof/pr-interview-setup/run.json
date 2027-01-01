@@ -1,0 +1,411 @@
+{
+ "checks": 81,
+ "failed": 0,
+ "rows": [
+  {
+   "name": "390 light: the title names the week",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the title names the week",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the title names the week",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: this week's bests",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: this week's bests",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Week 2 and Week 1 are listed with their bests",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Week 2 and Week 1 are listed with their bests",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: one solid button, on the interview still to pass",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: one solid button, on the interview still to pass",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: this week's bests",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: every button and link is 44 pixels tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: Week 2 and Week 1 are listed with their bests",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: every button and link is 44 pixels tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: one solid button, on the interview still to pass",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: every button and link is 44 pixels tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the playbook opens",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the playbook opens",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the playbook opens",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Back returns",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: Back returns",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Back returns",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Try again on Week 1 opens the interview on Week 1",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: Try again on Week 1 opens the interview on Week 1",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Try again on Week 1 opens the interview on Week 1",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Pick other weeks lands on the weeks",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the header is the interview's name and its steps",
+   "ok": true,
+   "note": "{\"title\":\"AI interview\",\"row\":false,\"steps\":4,\"now\":\"Customize\"}"
+  },
+  {
+   "name": "390 light: attempts left sit beside Start",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: Pick other weeks lands on the weeks",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the header is the interview's name and its steps",
+   "ok": true,
+   "note": "{\"title\":\"AI interview\",\"row\":true,\"steps\":4,\"now\":\"Customize\"}"
+  },
+  {
+   "name": "1440 light: Pick other weeks lands on the weeks",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the header is the interview's name and its steps",
+   "ok": true,
+   "note": "{\"title\":\"AI interview\",\"row\":true,\"steps\":4,\"now\":\"Customize\"}"
+  },
+  {
+   "name": "1440 dark: attempts left sit beside Start",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: attempts left sit beside Start",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: looking around changed nothing saved in the browser and started nothing",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: looking around changed nothing saved in the browser and started nothing",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: looking around changed nothing saved in the browser and started nothing",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the interview starts",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the interview starts",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the interview starts",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the interview finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: ten answers judged, one finish, no chat call",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: what the browser had saved is untouched",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: interview, no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the interview finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the interview finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: ten answers judged, one finish, no chat call",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: what the browser had saved is untouched",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: interview, no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: ten answers judged, one finish, no chat call",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: what the browser had saved is untouched",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: interview, no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: this week's brief comes first, nothing started",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: this week's brief comes first, nothing started",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: this week's brief comes first, nothing started",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the header is the design's name on Scope and design",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the header is the design's name on Scope and design",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the header is the design's name on Scope and design",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design sent /design/start",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design sent /design/clarify",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design sent /design/submit",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design sent /design/followup",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: System design, no chat call and no page errors",
+   "ok": true,
+   "note": "console: Permissions policy violation: unload is not allowed in this document.,console: Permissions policy violation: unload is not allowed in this document."
+  },
+  {
+   "name": "1440 light: System design finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design sent /design/start",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design sent /design/clarify",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design sent /design/submit",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design sent /design/followup",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: System design, no chat call and no page errors",
+   "ok": true,
+   "note": "console: Permissions policy violation: unload is not allowed in this document.,console: Permissions policy violation: unload is not allowed in this document."
+  },
+  {
+   "name": "390 light: System design finishes with its score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design sent /design/start",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design sent /design/clarify",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design sent /design/submit",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design sent /design/followup",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: System design, no chat call and no page errors",
+   "ok": true,
+   "note": "console: Permissions policy violation: unload is not allowed in this document.,console: Permissions policy violation: unload is not allowed in this document."
+  },
+  {
+   "name": "1440 dark: a paused design shows, with the one solid button",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: a paused design shows, with the one solid button",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: a paused design shows, with the one solid button",
+   "ok": true,
+   "note": ""
+  }
+ ]
+}

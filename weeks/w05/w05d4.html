@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w05d4">
 <meta name="fde-concepts" content="institutional-memory,business-rules,context-assembly,neo4j-mcp,text2cypher">
 <title>W5·D4 · What’s allowed, what we did before, and an agent that asks | FDE program</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261227">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261231">
 <script src="../../assets/js/theme.js"></script>
 </head>
 <body>
@@ -40,7 +40,7 @@
           <span class="core30-meta"><b>Core 30</b> · ~8 min read · 1 interaction · 5-Q check · ~28 min required</span>
         </div>
         <p class="summary">Check a client’s rule all the way in, find past decisions without copying one whose rule is gone, turn your queries into read-only tools that say when they couldn’t look, and review any query a model writes.</p>
-        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: your graph query as one read-only tool for the agent that needs it. About 4 hours of building, a build day.</p></aside>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: your graph queries as read-only tools the case agent picks from. About 4 hours of building, a build day.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>A mechanic&rsquo;s agent asks the graph what fits. The graph is switched off, and the tool returns an empty list. What will the agent say, and what should the tool return?</p><details><summary>Check your answer</summary><p>It will say nothing fits. The tool should return its own status, &ldquo;couldn&rsquo;t check&rdquo;, so the agent can say that.</p></details></section></noscript>
       </div>
@@ -181,7 +181,7 @@ ORDER BY size(trail), id;</pre>
       <section class="step" data-diagram="0" data-step="3">
         <div class="tag">Queries a model writes</div>
         <h2>When a model writes the query</h2>
-<p>Text2Cypher tools let a model write Cypher from a question. That’s useful for an analyst exploring. It’s a poor fit for an answer people act on, because the query is different each time. If you use one, check it in this order:</p><ol><li><strong>Can it change anything?</strong> Ask the database, not the model.</li><li><strong>Can it run away?</strong> Set a time limit, and turn down paths with no upper limit.</li><li><strong>Does it answer the question?</strong> Compare it with answers you worked out by hand.</li></ol><p><code>EXPLAIN</code> plans the query without running it and says whether it only reads.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def safe_to_run(text: str) -&gt; bool:
+<p>Text2Cypher tools let a model write Cypher from a question, and others let it write SQL. That’s useful for an analyst exploring. It’s a poor fit for an answer people act on, because the query is different each time. SQL it writes on the fly will likely be Wednesday’s slow version. Your tools call one short query you tested. If you do let a model write one, check it in this order:</p><ol><li><strong>Can it change anything?</strong> Ask the database, not the model.</li><li><strong>Can it run away?</strong> Set a time limit, and turn down paths with no upper limit.</li><li><strong>Does it answer the question?</strong> Compare it with answers you worked out by hand.</li></ol><p><code>EXPLAIN</code> plans the query without running it and says whether it only reads.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def safe_to_run(text: str) -&gt; bool:
     try:
         plan = graph.execute_query("EXPLAIN " + text, routing_="r").summary
     except Neo4jError:
@@ -195,7 +195,7 @@ ORDER BY size(trail), id;</pre>
       </section>
       <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>Which past decision at your client would be dangerous to copy today?</li><li>Which of your client’s rules is about something buried inside something else?</li><li>What does your agent say when it doesn’t know, and would a tired person read it correctly?</li></ul></section>
       <section class="step project-last" data-diagram="0" data-step="4" aria-labelledby="w05d4-project"><div class="tag">Your project, last step</div><h2 id="w05d4-project">Now on your project</h2>
-<div class="ix-predict" data-core-interaction data-q="Your agent is about to get one more place to look. What must it say when it finds nothing, and what must it say when it couldn’t look?" data-a="Questions others have asked:&lt;br&gt;&amp;bull; When someone asks how a similar case was handled, what do they need to see besides the result?&lt;br&gt;&amp;bull; Which of your rules changed recently, and would an old decision mislead someone?&lt;br&gt;&amp;bull; What should staff do when this lookup is down?&lt;br&gt;&amp;bull; Who may see a route that passes through a record they can’t open?&lt;br&gt;&amp;bull; Could the agent just follow the last decision? (Likely answer: “That would save time.” A person still decides.)"></div><p>Reading’s done. On your fork:</p><ol><li>Wrap your path query in a read-only tool with a fixed query, a time limit and a status for each kind of answer.</li><li>Give it to the agent that needs it, and to no other.</li><li>Have the agent show the route with every connection it mentions.</li><li>Stop Neo4j and ask again. Read what the agent says out loud.</li><li>Check that nothing your client told you to keep out can be reached through the graph.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my graph tool and the agent that uses it. List every status the tool can return and what the agent would say for each. Find any path where an error, a time-out or an unknown record ends up looking like "nothing found". For each client rule, tell me whether my query checks it only at the top or all the way in. Tell me which agents can call this tool, whether it checks who is asking, and whether any field it returns isn't needed for the answer.</pre>
+<div class="ix-predict" data-core-interaction data-q="Your agent is about to get more places to look. What must it say when it finds nothing, and what must it say when it couldn’t look?" data-a="Questions others have asked:&lt;br&gt;&amp;bull; When someone asks how a similar case was handled, what do they need to see besides the result?&lt;br&gt;&amp;bull; Which of your rules changed recently, and would an old decision mislead someone?&lt;br&gt;&amp;bull; What should staff do when this lookup is down?&lt;br&gt;&amp;bull; Who may see a route that passes through a record they can’t open?&lt;br&gt;&amp;bull; Could the agent just follow the last decision? (Likely answer: “That would save time.” A person still decides.)"></div><p>Reading’s done. On your fork:</p><ol><li>Wrap each path query in its own read-only tool, with a fixed query, a time limit and a status for each kind of answer.</li><li>Give them to the case agent, and to no other. Let it pick the next one from what came back and from what people wrote in the file.</li><li>Have the agent show the route with every connection it mentions.</li><li>Stop Neo4j and ask again. Read what the agent says out loud.</li><li>Check that nothing your client told you to keep out can be reached through the graph.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my graph tools and the agent that uses them. Find a claim where the agent should pick a different tool next, and tell me what in the file or the last answer would make it do that. List every status a tool can return and what the agent would say for each. Find any path where an error, a time-out or an unknown record ends up looking like "nothing found". For each client rule, tell me whether my query checks it only at the top or all the way in. Tell me which agents can call each tool, whether it checks who is asking, and whether any field it returns isn't needed for the answer.</pre>
       </section>
 
       <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
@@ -262,7 +262,7 @@ ORDER BY size(trail), id;</pre>
     </ul>
     <div class="ma-k">Deliverable, committed to your project repo</div>
     <ul class="deliv-list check">
-      <li>A read-only graph tool with a fixed query, a time limit and clear statuses.</li>
+      <li>Read-only graph tools, each with a fixed query, a time limit and clear statuses.</li>
       <li>Your agent answering with a route, on the cases from yesterday.</li>
       <li>Your agent's exact words with Neo4j switched off.</li>
       <li>A check that nothing off limits can be reached through the graph.</li>
@@ -387,7 +387,7 @@ window.DIAGRAM = {
       "w": 420,
       "h": 64,
       "label": "Now on your project",
-      "detail": "Your turn: one new tool for the agent that needs it, with a status for every kind of answer."
+      "detail": "Your turn: one read-only tool for each look-up, with a status for every kind of answer."
     }
   ],
   "edges": [
@@ -425,7 +425,7 @@ window.DIAGRAM = {
     "A past repair keeps its reason, its rule and how it turned out.",
     "Fixed, read-only queries behind tools. When one can't look, it says so.",
     "If a model writes the query: can it change anything, can it run away, is it right?",
-    "Your turn: one new tool for the agent that needs it, with a status for every kind of answer."
+    "Your turn: one read-only tool for each look-up, with a status for every kind of answer."
   ]
 };
 
