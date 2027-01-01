@@ -201,9 +201,9 @@
 
   var STAFF = { qc: 1, trainer: 1, admin: 1, owner: 1 };
   var DUE_ICON = { tickets: "task", design: "system" };
+  function dueIcon(key) { return key === "pr" || key === "early" ? MERGE : key === "interview" ? MIC : shellIcon(DUE_ICON[key]); }
   function dueRow(r, first) {
-    var icon = r.key === "pr" ? MERGE : r.key === "interview" ? MIC : shellIcon(DUE_ICON[r.key]);
-    return '<li class="due-row" data-due="' + r.key + '" data-state="' + r.state + '">' + icon +
+    return '<li class="due-row" data-due="' + r.key + '" data-state="' + r.state + '">' + dueIcon(r.key) +
       '<div class="due-t"><b>' + r.title + (r.ai ? ' <span class="due-ai" title="Uses AI">' + shellIcon("ai") + '<span class="sr-only">, uses AI</span></span>' : "") + "</b>" +
       '<span class="due-s"><span class="due-when">' + r.when + (r.status || r.state === "late" ? "." : "") + "</span>" + (r.status ? " <span>" + r.status + "</span>" : "") + "</span></div>" +
       '<a class="btn ' + (first ? "due-next" : "btn-quiet") + '" href="' + r.href + '">' + r.action + '<span class="sr-only">: ' + r.title + "</span></a></li>";
@@ -270,8 +270,8 @@
       return '<option value="' + esc(x.slug) + '"' + (x === c ? " selected" : "") + ">" + esc(x.label || x.slug) + "</option>";
     }).join("") + "</select>" : ", " + esc(c.label || c.slug));
     document.getElementById("due-list").innerHTML = met.map(meetingRow).join("") + window.FDE_DEADLINES.rows(null, w.on, w).map(function (r) {
-      var title = PLAIN[r.key] || "Week " + w.first.week + " pull request", icon = r.key === "pr" || r.key === "early" ? MERGE : r.key === "interview" ? MIC : shellIcon(DUE_ICON[r.key]);
-      return '<li class="due-row" data-due="' + r.key + '">' + icon + '<div class="due-t"><b>' + title + '</b><span class="due-s">' + r.when + "</span></div></li>";
+      var title = PLAIN[r.key] || "Week " + w.first.week + " pull request";
+      return '<li class="due-row" data-due="' + r.key + '">' + dueIcon(r.key) + '<div class="due-t"><b>' + title + '</b><span class="due-s">' + r.when + "</span></div></li>";
     }).join("");
     document.getElementById("due-done").innerHTML = "";
     var pick = document.getElementById("due-co");

@@ -15,8 +15,8 @@ window.FDE_OPEN_WEEKS = [1, 2, 3, 4];
    A login in no listed batch (cohort 2480), a trainer, a signed-out visitor and any error keep the list and pages above.
    While a batch is listed, a signed-in learner's browser asks which batch they are in, once an hour, and remembers it.
    With an empty list nothing below runs: no request, nothing saved.
-   Batch 2512's pages are ready and off. To turn them on, put the example entry above in the list. */
-window.FDE_BATCHES = [];
+   To open batch 2512's Week 2 by hand, make its list open: [1, 2]. To turn its pages off again, empty the list. */
+window.FDE_BATCHES = [{ cohort: "2512", open: [1], version: { 1: "v2", 2: "v2" } }];
 /* The titles of each version's weeks, for the curriculum page, the search box, Ask and the trainer desk. The pages are built by next/tools/build-v2.cjs, which reads these titles too. */
 window.FDE_PAGE_VERSIONS = {
   v2: {
