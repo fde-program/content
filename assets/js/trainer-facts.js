@@ -1,20 +1,27 @@
 /* GET /trainer/leads/facts { facts: [{ id, cohort, label, value, status, tier, reason, proposed, sources: [{ url,
    title, quote }], needsCall, askers: [{ asker, learnerId, learner, from, channel, at, followedUpAt }], learners,
-   events: [{ at, who, action, from, to, note }] }], needsCall, schedule: { fromHour, toHour, nextRun, on } }
+   events: [{ at, who, action, from, to, note }], question }], needsCall, schedule: { fromHour, toHour, nextRun, on } }
    POST /trainer/leads/facts/action { id, action: keep|use_research|official|edit|remove, value?, confirm? }
    use_research, edit and remove answer first with the correction drafts; confirm: true applies and sends them.
    GET /trainer/leads/fact/conversation?asker= { reply, before }
+   A question that isn't a figure comes ready to draw, every word of it from the service:
+   cards: [{ id, cohort, title, why, learnerId, learner, at, sides: [{ label, text, note, missing }] (two), details: [{ label,
+   text, missing }], links: [{ label, url }], choices: [{ id, label, does, email }] }], and cardsFailed when they couldn't be read.
+   GET /trainer/leads/flag/conversation?id= { reply, before }
+   POST /trainer/leads/flags/decide { id, choice, confirm?, body? }: an email choice answers with the email first, and
+   confirm sends it only with the body that was read.
    Nothing here deletes a fact: Remove marks it removed and sends the correction. */
 (function (root) {
   "use strict";
 
-  var S = { api: null, cohort: null, el: null, data: null, err: "", filter: "all", open: null, convo: {}, dlg: null, sheet: null, seq: 0, cur: null };
+  var S = { api: null, cohort: null, el: null, data: null, err: "", filter: "all", open: null, convo: {}, cards: {}, busy: {}, dlg: null, sheet: null, seq: 0, cur: null };
   var STATUS = {
     assumed: { w: "Assumed", a: 'data-on="watch"' },
     confirmed: { w: "Confirmed", a: 'data-on="on"' },
     official: { w: "Official", a: 'data-s="submitted"' },
     removed: { w: "Removed", a: "" }
   };
+  var ICON_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>';
   var ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
@@ -30,11 +37,11 @@
   }
   function safeUrl(u) { u = String(u || ""); return /^https:\/\//.test(u) ? u : ""; }
 
-  function cohortFacts() {
-    var all = (S.data && S.data.facts) || [];
+  function ofCohort(all) {
     var c = S.cohort ? S.cohort() : "__all";
     return !c || c === "__all" ? all : all.filter(function (f) { return String(f.cohort) === String(c); });
   }
+  function cohortFacts() { return ofCohort((S.data && S.data.facts) || []); }
   function byId(id) { var a = (S.data && S.data.facts) || []; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
   function askerNames(f) { return uniq((f.askers || []).map(function (a) { return a.learner; })); }
   function givers(f) { return uniq((f.askers || []).map(function (a) { return a.from; })); }
@@ -85,20 +92,19 @@
       return '<li><a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title || x.url) + "</a>" + (x.quote ? "<q>" + esc(x.quote) + "</q>" : "") + "</li>";
     }).join("") + "</ul>";
   }
-  function convoHTML(f) {
-    var c = S.convo[f.id];
-    if (!(f.askers || []).length) return "";
+  function talkHTML(c, name) {
     if (!c) return '<p class="muted">Loading…</p>';
     if (c.err) return '<p class="tr-err" role="alert">' + esc(c.err) + "</p>";
-    var first = f.askers[0], msgs = (c.before || []).concat(c.reply ? [c.reply] : []);
+    var msgs = (c.before || []).concat(c.reply ? [c.reply] : []);
     if (!msgs.length) return '<p class="wa-empty">The message is no longer on file.</p>';
     return '<ul class="wa-talk">' + msgs.map(function (m) {
-      var me = m.from === "learner", who = me ? first.learner || "Learner" : m.who || "Client";
+      var me = m.from === "learner", who = me ? name || "Learner" : m.who || "Client";
       return "<li" + (me ? " data-me" : "") + '><p class="wa-by"><b>' + esc(who) + "</b> " + (m.channel === "email" ? "by email" : "in chat") + ", " + esc(when(m.at)) + "</p>" +
         (m.subject ? '<p class="wa-subject">' + esc(m.subject) + "</p>" : "") +
         '<p class="wa-said">' + esc(m.body) + (m.cut ? "…" : "") + "</p></li>";
     }).join("") + "</ul>";
   }
+  function convoHTML(f) { return (f.askers || []).length ? talkHTML(S.convo[f.id], f.askers[0].learner) : ""; }
   /* The side panel: the conversation, then everything the cards no longer spell out. */
   function sheetHTML(f) {
     var g = givers(f), ask = f.askers || [], settled = !f.needsCall;
@@ -111,18 +117,79 @@
   function convoBtn(f) {
     var n = askerNames(f).length, open = S.open === f.id;
     return '<button type="button" class="linkish wa-conv" data-fa-convo="' + esc(f.id) + '" aria-expanded="' + open + '" aria-controls="fa-sheet">Show ' + (n ? "conversation" : "history") +
-      '<span class="sr-only">: ' + esc(f.label) + "</span>" + (n && f.needsCall ? '<span class="muted">, ' + n + " asked</span>" : "") + "</button>";
+      '<span class="sr-only">: ' + esc(f.label) + "</span>" + "</button>";
   }
   function openAttr(f) { return S.open === f.id ? " data-open" : ""; }
 
   function btn(act, f, label) { return '<button type="button" class="btn btn-quiet btn-sm" data-fa-act="' + act + '" data-fa-id="' + esc(f.id) + '">' + esc(label) + '<span class="sr-only">: ' + esc(f.label) + "</span></button>"; }
-  function needCard(f) {
-    return '<li class="al" data-fa-fact="' + esc(f.id) + '"' + openAttr(f) + ">" +
-      '<h3 class="al-name">' + esc(f.label) + '</h3><p class="wa-why">' + esc(f.reason || "Research couldn’t settle it.") + "</p>" +
-      '<dl class="wa-two"><div><dt>Working</dt><dd class="num">' + esc(f.value) + "</dd></div>" +
-      '<div><dt>Research</dt><dd class="num">' + esc(f.proposed || "No figure") + "</dd></div></dl>" +
-      '<div class="al-acts">' + btn("keep", f, "Keep") + (f.proposed ? btn("use", f, "Use research") : "") + btn("edit", f, "Edit") + btn("remove", f, "Remove") + "</div>" +
-      convoBtn(f) + "</li>";
+
+  /* Two answers as runs of text, { t, on }: on for the words the other answer doesn't have. Joined again they are the
+     answers, character for character. Two sentences with next to nothing in common get no marks: they would be all marks. Two short answers that mostly differ are marked whole. */
+  function diff(a, b) {
+    var A = String(a || "").match(/\s+|\S+/g) || [], B = String(b || "").match(/\s+|\S+/g) || [];
+    function words(T) { var o = []; T.forEach(function (t, i) { if (/\S/.test(t)) o.push({ i: i, k: t.toLowerCase().replace(/^[^\w%$]+|[^\w%$]+$/g, "") || t }); }); return o; }
+    var x = words(A), y = words(B), L = [], i, j, same = [{}, {}], n = 0;
+    for (i = x.length; i >= 0; i--) { L[i] = []; for (j = y.length; j >= 0; j--) L[i][j] = i === x.length || j === y.length ? 0 : x[i].k === y[j].k ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]); }
+    for (i = 0, j = 0; i < x.length && j < y.length;) { if (x[i].k === y[j].k) { same[0][x[i++].i] = same[1][y[j++].i] = 1; n++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+    var most = Math.max(x.length, y.length), few = n / (most || 1), all = most <= 4 && few < 0.5, quiet = !all && few < 0.25;
+    return [A, B].map(function (T, side) {
+      var out = [];
+      T.forEach(function (t, k) {
+        var gap = !/\S/.test(t), on = all || !quiet && (gap ? k > 0 && k < T.length - 1 && !same[side][k - 1] && !same[side][k + 1] : !same[side][k]);
+        if (out.length && out[out.length - 1].on === on) out[out.length - 1].t += t; else out.push({ t: t, on: on });
+      });
+      return out;
+    });
+  }
+  function runs(parts) { return parts.map(function (p) { return p.on ? "<mark>" + esc(p.t) + "</mark>" : esc(p.t); }).join(""); }
+
+  function people(names) { return names.length > 3 ? names[0] + " and " + (names.length - 1) + " others" : list(names); }
+  function stop(t) { t = String(t || "").trim(); return t && !/[.!?]$/.test(t) ? t + "." : t; }
+  function short(v) { return String(v || "").length <= 24; }
+  // A figure as a card, in the same shape the service sends its own questions in.
+  function figureCard(f) {
+    var names = askerNames(f), g = givers(f), n = names.length, keep = short(f.value), use = f.proposed && short(f.proposed);
+    return {
+      id: f.id, f: f, title: f.question || f.label, at: f.createdAt, learner: n ? names[0] : "",
+      why: (n ? people(names) + " asked" + (g.length ? " " + list(g) : "") + ". " : "") + stop(f.reason || "Research couldn’t settle it"),
+      sides: [{ label: n ? "Learners were told" : "Working answer", text: f.value }, { label: "Research found", text: f.proposed, missing: "No figure was found." }],
+      choices: [
+        { act: "keep", label: keep ? "Keep " + f.value : "Keep this answer", does: "It becomes official. No email: learners already have it." },
+        f.proposed ? { act: "use", label: use ? "Use " + f.proposed : "Use what research found", does: "It becomes official. You read the correction first" + (n ? ", then it goes to " + plural(n, "learner", "learners") + "." : ".") }
+          : { act: "edit", label: "Use another one", does: "You type it and read the correction first" + (n ? ", then it goes to " + plural(n, "learner", "learners") + "." : ".") }]
+    };
+  }
+  function needCards() {
+    return cohortFacts().filter(function (f) { return f.needsCall; }).map(figureCard).concat(ofCohort((S.data && S.data.cards) || []))
+      .sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+  }
+  function cardById(id) { return needCards().filter(function (c) { return c.id === id; })[0] || null; }
+
+  function sideHTML(x, parts) {
+    return "<div><dt>" + esc(x.label) + "</dt><dd>" + (x.text ? '<span class="dc-said">' + runs(parts) + "</span>" + (x.note ? ' <span class="dc-note">' + esc(x.note) + "</span>" : "")
+      : '<span class="dc-none">' + esc(x.missing || "Not saved.") + "</span>") + "</dd></div>";
+  }
+  function choiceBtn(c, x) {
+    return '<button type="button" class="btn btn-quiet" ' + (x.act ? 'data-fa-act="' + esc(x.act) + '" data-fa-id="' : 'data-fa-choice="' + esc(x.id) + '" data-fa-of="') + esc(c.id) + '">' + esc(x.label) + "</button>";
+  }
+  function moreHTML(c) {
+    var f = c.f, also = f ? (f.askers || []).slice(1) : [], links = (c.links || []).filter(function (l) { return safeUrl(l.url); });
+    return '<section><h4>What was asked and answered</h4><div data-fa-talk="' + esc(c.id) + '">' + (f && !(f.askers || []).length ? '<p class="dc-none">No conversation was saved.</p>' : talkHTML(S.convo[c.id], c.learner)) + "</div>" +
+        (also.length ? "<p>Also asked by " + esc(list(also.map(function (a) { return a.learner + " (" + when(a.at) + ")"; }))) + ".</p>" : "") + "</section>" +
+      '<div class="dc-rest"><section><h4>What each choice does</h4><dl class="dc-does">' + c.choices.map(function (x) { return "<div><dt>" + esc(x.label) + "</dt><dd>" + esc(x.does) + "</dd></div>"; }).join("") + "</dl></section>" +
+      (c.details || []).map(function (d) { return "<section><h4>" + esc(d.label) + "</h4>" + (d.text ? "<p>" + esc(d.text) + "</p>" : '<p class="dc-none">' + esc(d.missing || "Not saved.") + "</p>") + "</section>"; }).join("") +
+      (links.length ? '<section><h4>Links</h4><ul class="dc-links">' + links.map(function (l) { return '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label) + "</a></li>"; }).join("") + "</ul></section>" : "") +
+      (f ? "<section><h4>Sources</h4>" + sourcesHTML(f) + "</section>" +
+        ((f.events || []).length ? '<section><h4>History</h4><ul class="wa-hist">' + f.events.map(function (e) { return "<li>" + esc(when(e.at)) + ", " + esc(histLine(e)) + "</li>"; }).join("") + "</ul></section>" : "") +
+        '<div class="dc-own"><button type="button" class="btn btn-outline" data-fa-act="edit" data-fa-id="' + esc(f.id) + '">Edit the figure</button><button type="button" class="btn btn-outline" data-fa-act="remove" data-fa-id="' + esc(f.id) + '">Remove it</button></div>' : "") + "</div>";
+  }
+  function needCard(c, i) {
+    var open = !!S.cards[c.id], parts = c.sides[0].text && c.sides[1].text ? diff(c.sides[0].text, c.sides[1].text) : c.sides.map(function (x) { return [{ t: x.text || "", on: false }]; });
+    return '<li class="dc" data-fa-card="' + esc(c.id) + '"' + (open ? " data-open" : "") + '><div class="dc-top"><div class="dc-ask">' +
+      '<h3><button type="button" data-fa-more aria-expanded="' + open + '" aria-controls="fa-more-' + i + '"><span>' + esc(c.title) + "</span>" + ICON_MORE + "</button></h3>" +
+      '<p class="dc-why">' + esc(c.why) + '</p></div><dl class="dc-two">' + sideHTML(c.sides[0], parts[0]) + sideHTML(c.sides[1], parts[1]) + "</dl>" +
+      '<div class="dc-acts">' + c.choices.map(function (x) { return choiceBtn(c, x); }).join("") + "</div></div>" +
+      '<div class="dc-x" id="fa-more-' + i + '"' + (open ? "" : " hidden") + ">" + moreHTML(c) + "</div></li>";
   }
   function row(f) {
     var w = was(f), acts = "";
@@ -154,7 +221,7 @@
     if (S.err) { box.innerHTML = '<p class="tr-err" role="alert">' + esc(S.err) + "</p>"; setTabCount(0); return; }
     if (!S.data) { box.innerHTML = '<p class="muted">Loading…</p>'; return; }
     var facts = cohortFacts();
-    var need = facts.filter(function (f) { return f.needsCall; });
+    var need = needCards(), part = S.data.cardsFailed;
     var rest = facts.filter(function (f) { return !f.needsCall; });
     setTabCount(need.length);
     var counts = { all: rest.length, confirmed: 0, official: 0, removed: 0 };
@@ -165,10 +232,11 @@
     var F = [["all", "All"], ["confirmed", "Confirmed"], ["official", "Official"], ["removed", "Removed"]];
     box.innerHTML = runLine() +
       '<section class="wa-sec" aria-labelledby="fa-need-h">' +
-        '<h2 class="sec-h" id="fa-need-h">Needs your call <span class="muted num">' + (need.length || "") + "</span></h2>" +
-        (need.length ? '<p class="wa-intro">Learners keep the working figure until you decide, and nothing is emailed before you do.</p>' +
-          '<ul class="al-grid wa-need">' + need.map(needCard).join("") + "</ul>"
-          : '<p class="wa-empty">Nothing waits on you. New ones come from the next research run at the earliest.</p>') +
+        '<h2 class="sec-h" id="fa-need-h" tabindex="-1">Needs your call <span class="muted num">' + (need.length || "") + "</span></h2>" +
+        (part ? '<p class="tr-err" role="alert">Some questions couldn’t be loaded. Reload the page to try again.</p>' : "") +
+        (need.length ? '<p class="wa-intro">Learners keep the answer they have until you decide, and nothing is emailed before you do.</p>' +
+          '<ul class="dc-list">' + need.map(needCard).join("") + "</ul>"
+          : part ? "" : '<p class="wa-empty">Nothing waits on you.</p>') +
       "</section>" +
       '<section class="wa-sec" aria-labelledby="fa-set-h">' +
         '<div class="wa-tools"><h2 class="sec-h" id="fa-set-h">Settled</h2>' +
@@ -177,6 +245,7 @@
           }).join("") + "</div></div>" +
         '<ul class="wa-list">' + (shown.length ? shown.map(row).join("") : '<li class="wa-row"><p class="wa-empty">None yet.</p></li>') + "</ul>" +
       "</section>";
+    need.forEach(function (c) { if (S.cards[c.id] && S.convo[c.id] === undefined) readCard(c); });
     if (S.open) { var f = byId(S.open); if (f && facts.indexOf(f) > -1) drawSheet(f); else closeSheet(true); }
   }
 
@@ -185,22 +254,44 @@
     return S.api("/trainer/leads/facts").then(function (r) {
       if (seq !== S.seq) return;
       if (r && r.ok) { S.data = r.data; S.err = ""; }
-      else S.err = r && r.status === 403 ? "Your trainer session has expired. Sign in again to see working assumptions." : r && r.status === 404 ? "Working assumptions aren’t on the server yet." : "Working assumptions couldn’t be loaded. Reload the page to try again.";
+      else S.err = r && r.status === 403 ? "Your trainer session has expired. Sign in again to see decisions." : r && r.status === 404 ? "Decisions aren’t on the server yet." : "Decisions couldn’t be loaded. Reload the page to try again.";
       render();
-    }, function () { if (seq === S.seq) { S.err = "Working assumptions couldn’t be loaded. Check your connection and reload."; render(); } });
+    }, function () { if (seq === S.seq) { S.err = "Decisions couldn’t be loaded. Check your connection and reload."; render(); } });
   }
-  function readConvo(f) {
-    if (S.convo[f.id] && !S.convo[f.id].err || !(f.askers || []).length) return;
+  // Read once, when it is opened. put: what to do with it when it arrives.
+  function readTalk(id, path, put) {
+    if (S.convo[id] && !S.convo[id].err) return;
     var kept = S.convo;
-    kept[f.id] = null;
-    function done(v) {
-      kept[f.id] = v;
-      var d = S.open === f.id && S.sheet.querySelector("[data-fa-talk]");
-      if (d) d.innerHTML = convoHTML(f);
-    }
-    S.api("/trainer/leads/fact/conversation?asker=" + encodeURIComponent(f.askers[0].asker)).then(function (r) {
+    kept[id] = null;
+    function done(v) { kept[id] = v; put(); }
+    S.api(path).then(function (r) {
       done(r && r.ok ? r.data : { err: "The conversation couldn’t be loaded." });
     }, function () { done({ err: "The conversation couldn’t be loaded." }); });
+  }
+  var FACT_TALK = "/trainer/leads/fact/conversation?asker=";
+  function readConvo(f) {
+    if (!(f.askers || []).length) return;
+    readTalk(f.id, FACT_TALK + encodeURIComponent(f.askers[0].asker), function () {
+      var d = S.open === f.id && S.sheet.querySelector("[data-fa-talk]");
+      if (d) d.innerHTML = convoHTML(f);
+    });
+  }
+  function readCard(c) {
+    if (c.f && !(c.f.askers || []).length) return;
+    readTalk(c.id, c.f ? FACT_TALK + encodeURIComponent(c.f.askers[0].asker) : "/trainer/leads/flag/conversation?id=" + encodeURIComponent(c.id), function () {
+      var li = cardEl(c.id), d = li && li.querySelector("[data-fa-talk]");
+      if (d) d.innerHTML = talkHTML(S.convo[c.id], c.learner);
+    });
+  }
+  function cardEl(id) { var all = S.el.querySelectorAll("[data-fa-card]"); for (var i = 0; i < all.length; i++) if (all[i].getAttribute("data-fa-card") === id) return all[i]; return null; }
+  function toggleCard(li) {
+    var c = cardById(li.getAttribute("data-fa-card")); if (!c) return;
+    var on = !S.cards[c.id], x = li.querySelector(".dc-x");
+    if (on) S.cards[c.id] = true; else delete S.cards[c.id];
+    li.querySelector("[data-fa-more]").setAttribute("aria-expanded", String(on));
+    if (on) li.setAttribute("data-open", ""); else li.removeAttribute("data-open");
+    x.hidden = !on;
+    if (on) { if (S.convo[c.id] && S.convo[c.id].err) x.querySelector("[data-fa-talk]").innerHTML = talkHTML(null); readCard(c); }
   }
   function drawSheet(f) {
     S.sheet.querySelector("h2").textContent = f.label;
@@ -227,6 +318,16 @@
     if (b) b.focus({ preventScroll: true });
   }
 
+  // The card that was decided is gone after the next read, so the focus moves to the one now in its place, or the heading.
+  function next(id) {
+    var at = needCards().map(function (c) { return c.id; }).indexOf(id);
+    return load().then(function () {
+      if (at < 0 || cardById(id)) return;
+      var all = S.el.querySelectorAll("[data-fa-more]"), to = all[Math.min(at, all.length - 1)] || S.el.querySelector("#fa-need-h");
+      if (to && to.focus) to.focus({ preventScroll: true });
+    });
+  }
+
   var tt = null;
   function toast(msg) {
     var t = S.el && S.el.querySelector("[data-fa-toast]");
@@ -240,38 +341,56 @@
   function namesById(f) { var m = {}; (f.askers || []).forEach(function (a) { if (a.learnerId) m[a.learnerId] = a.learner; }); return m; }
   function actionFor() {
     var c = S.cur; if (!c) return null;
+    if (c.card) return { choice: c.choice.id };
     if (c.mode === "remove") return { action: "remove" };
     var v = String(q("[data-fa-val]").value || "").trim();
     if (!v || v === c.f.value) return null;
     return c.f.proposed && v === c.f.proposed ? { action: "use_research" } : { action: "edit", value: v };
   }
-  function draftsHTML(f, drafts) {
+  function draftsHTML(c, drafts) {
     if (!drafts.length) return '<p class="wa-empty">No learner was told this figure, so no correction goes out.</p>';
-    var names = namesById(f);
+    var names = c.card ? {} : namesById(c.f), from = c.card ? "" : list(givers(c.f));
     return '<ul class="wa-drafts">' + drafts.map(function (d) {
-      return '<li><dl class="wa-env"><dt>From</dt><dd>' + esc(list(givers(f)) || "The stakeholder") + (d.channel === "chat" ? ", in chat" : "") + "</dd>" +
-        "<dt>To</dt><dd>" + esc(names[d.learner] || "A learner") + "</dd>" +
+      return '<li><dl class="wa-env"><dt>From</dt><dd>' + esc(d.from || from || "The stakeholder") + (d.channel === "chat" ? ", in chat" : "") + "</dd>" +
+        "<dt>To</dt><dd>" + esc(d.to || names[d.learner] || "A learner") + "</dd>" +
         (d.channel === "email" && d.subject ? "<dt>Subject</dt><dd>" + esc(d.subject) + "</dd>" : "") + "</dl>" +
         '<p class="wa-body">' + esc(d.body) + "</p>" +
         (d.ok ? "" : '<p class="tr-err">This one didn’t pass the checks, so it won’t be sent.</p>') + "</li>";
     }).join("") + "</ul>";
   }
+  function route(c) { return c.card ? "/trainer/leads/flags/decide" : "/trainer/leads/facts/action"; }
+  function asked(c, a) { var b = { id: c.card ? c.card.id : c.f.id }; if (a.choice) b.choice = a.choice; if (a.action) b.action = a.action; if (a.value != null) b.value = a.value; return b; }
   var pv = null;
   function preview() {
     var c = S.cur; if (!c) return;
     var a = actionFor(), send = q("[data-fa-send]"), out = q("[data-fa-drafts]"), err = q("[data-fa-err]");
     c.ready = null; send.disabled = true; err.textContent = "";
     if (!a) { out.innerHTML = '<p class="wa-empty">Type the new figure to see the correction.</p>'; return; }
-    out.innerHTML = '<p class="muted">Drafting the correction…</p>';
-    var key = JSON.stringify(a), body = { id: c.f.id, action: a.action };
-    if (a.value != null) body.value = a.value;
-    S.api("/trainer/leads/facts/action", { method: "POST", body: JSON.stringify(body) }).then(function (r) {
+    out.innerHTML = '<p class="muted">' + (c.card ? "Drafting the email…" : "Drafting the correction…") + "</p>";
+    var key = JSON.stringify(a), what = c.card ? "The email" : "The correction";
+    S.api(route(c), { method: "POST", body: JSON.stringify(asked(c, a)) }).then(function (r) {
       if (S.cur !== c || JSON.stringify(actionFor()) !== key) return;
-      if (!(r && r.ok)) { out.innerHTML = ""; err.textContent = r && r.data && r.data.error === "bad_value" ? "That figure can’t be used. Keep it short and plain." : "The correction couldn’t be drafted. Try again."; return; }
-      out.innerHTML = draftsHTML(c.f, r.data.drafts || []);
-      c.ready = { a: a, n: (r.data.drafts || []).filter(function (d) { return d.ok; }).length };
-      send.disabled = false;
-    }, function () { if (S.cur === c) err.textContent = "The correction couldn’t be drafted. Check your connection."; });
+      if (!(r && r.ok)) { out.innerHTML = ""; err.textContent = r && r.data && r.data.error === "bad_value" ? "That figure can’t be used. Keep it short and plain." : r && r.status === 404 && c.card ? "This one is already settled. Close this and reload." : what + " couldn’t be drafted. Try again."; return; }
+      var drafts = r.data.drafts || [];
+      out.innerHTML = draftsHTML(c, drafts);
+      c.ready = { a: a, body: c.card && drafts[0] ? drafts[0].body : null };
+      send.disabled = !!c.card && !(drafts[0] && drafts[0].ok);
+    }, function () { if (S.cur === c) err.textContent = what + " couldn’t be drafted. Check your connection."; });
+  }
+  function showDraft(send, focus) {
+    q("[data-fa-send]").textContent = send;
+    if (!S.dlg.open && S.dlg.showModal) S.dlg.showModal(); else S.dlg.open = true;
+    preview();
+    if (focus && focus.focus) focus.focus();
+  }
+  function openEmail(card, choice, invoker) {
+    if (!S.dlg) return;
+    S.cur = { card: card, choice: choice, invoker: invoker };
+    q("[data-fa-h]").textContent = choice.label;
+    q("[data-fa-lede]").textContent = choice.does;
+    q("[data-fa-draft-h]").textContent = "The email";
+    q("[data-fa-valwrap]").hidden = true;
+    showDraft("Send this email", q("[data-fa-cancel]"));
   }
   function openDraft(f, mode, invoker) {
     var d = S.dlg; if (!d) return;
@@ -281,13 +400,10 @@
     q("[data-fa-lede]").textContent = mode === "remove"
       ? "Learners were told " + f.value + ". " + g + " sends this correction, and the fact is marked removed, not deleted."
       : "Learners were told " + f.value + ". " + g + " sends this correction with the new value, and it becomes official.";
+    q("[data-fa-draft-h]").textContent = "The correction, drafted in their voice";
     q("[data-fa-valwrap]").hidden = mode === "remove";
     q("[data-fa-val]").value = mode === "use" ? f.proposed || "" : mode === "edit" ? f.value : "";
-    q("[data-fa-send]").textContent = mode === "remove" ? "Send and remove" : "Send correction";
-    if (!d.open && d.showModal) d.showModal(); else d.open = true;
-    preview();
-    var focus = mode === "remove" ? q("[data-fa-cancel]") : q("[data-fa-val]");
-    if (focus && focus.focus) focus.focus();
+    showDraft(mode === "remove" ? "Send and remove" : "Send correction", mode === "remove" ? q("[data-fa-cancel]") : q("[data-fa-val]"));
   }
   function closeDraft() {
     var c = S.cur; S.cur = null;
@@ -296,38 +412,72 @@
   }
   function send() {
     var c = S.cur; if (!c || !c.ready) return;
-    var a = c.ready.a, body = { id: c.f.id, action: a.action, confirm: true };
-    if (a.value != null) body.value = a.value;
+    var a = c.ready.a, body = asked(c, a);
+    body.confirm = true;
+    if (c.card) body.body = c.ready.body;
     q("[data-fa-send]").disabled = true;
-    S.api("/trainer/leads/facts/action", { method: "POST", body: JSON.stringify(body) }).then(function (r) {
-      if (!(r && r.ok)) { q("[data-fa-err]").textContent = "It wasn’t saved, and nothing was sent. Try again."; q("[data-fa-send]").disabled = false; return; }
+    return S.api(route(c), { method: "POST", body: JSON.stringify(body) }).then(function (r) {
+      if (!(r && r.ok)) {
+        var e = (r && r.data && r.data.error) || "";
+        q("[data-fa-err]").textContent = c.card && (e === "decided" || e === "not_found") ? "Another trainer settled this one first. Nothing was sent." : c.card && e === "changed" ? "The email changed since you read it. Nothing was sent. Cancel and open it again." : "It wasn’t saved, and nothing was sent. Try again.";
+        q("[data-fa-send]").disabled = !!c.card && /^(decided|not_found|changed)$/.test(e);
+        return;
+      }
+      if (c.card) { toast("The email went to " + c.card.learner + "."); closeDraft(); return next(c.card.id); }
       var sent = Number(r.data.sent) || 0, held = Number(r.data.held) || 0, label = c.f.label;
       var tail = (sent ? " The correction went to " + plural(sent, "learner", "learners") + "." : " No email: no one needed a correction.") + (held ? " " + held + " held back by the checks." : "");
       toast(a.action === "remove" ? label + " removed." + tail : label + " is now " + r.data.value + "." + tail);
-      S.convo = {}; closeDraft(); load();
-    }, function () { q("[data-fa-err]").textContent = "It wasn’t saved. Check your connection."; q("[data-fa-send]").disabled = false; });
+      S.convo = {}; closeDraft(); return next(c.f.id);
+    }, function () { q("[data-fa-err]").textContent = c.card ? "No answer came back, so it may have been sent. Reload before you try again." : "It wasn’t saved. Check your connection."; if (!c.card) q("[data-fa-send]").disabled = false; });
   }
-  function quick(f, action) {
-    S.api("/trainer/leads/facts/action", { method: "POST", body: JSON.stringify({ id: f.id, action: action }) }).then(function (r) {
+  // One press, one request: a second press on the same card waits for the first answer.
+  function once(id, go) {
+    if (S.busy[id]) return;
+    S.busy[id] = true;
+    function off() { delete S.busy[id]; }
+    go().then(off, off);
+  }
+  function leave(c, x) {
+    once(c.id, function () {
+      return S.api("/trainer/leads/flags/decide", { method: "POST", body: JSON.stringify({ id: c.id, choice: x.id }) }).then(function (r) {
+        var gone = r && r.data && /^(decided|not_found)$/.test(r.data.error || "");
+        if (!(r && r.ok) && !gone) { toast("That didn’t save. Try again."); return; }
+        toast(gone ? "Another trainer settled this one first." : "Saved. Nothing was sent.");
+        return next(c.id);
+      }, function () { toast("That didn’t save. Check your connection."); });
+    });
+  }
+  function quick(f, action) { once(f.id, function () {
+    return S.api("/trainer/leads/facts/action", { method: "POST", body: JSON.stringify({ id: f.id, action: action }) }).then(function (r) {
       if (!(r && r.ok)) { toast("That didn’t save. Try again."); return; }
       toast(action === "keep" ? f.label + " stays " + f.value + " and is official. No email: learners already have it." : f.label + " is official. No email: the value didn’t change.");
-      load();
+      return next(f.id);
     }, function () { toast("That didn’t save. Check your connection."); });
-  }
+  }); }
 
   function dialogHTML() {
     return '<dialog class="dk-dlg wa-dlg" data-fa-dlg aria-labelledby="fa-dr-h"><form class="dk-dlg-in" method="dialog" data-fa-form>' +
       '<h2 id="fa-dr-h" data-fa-h></h2><p class="wa-lede" data-fa-lede></p>' +
       '<label class="fl" data-fa-valwrap>New value<input type="text" data-fa-val autocomplete="off" maxlength="60"></label>' +
-      '<div class="fl"><span>The correction, drafted in their voice</span><div data-fa-drafts></div></div>' +
+      '<div class="fl"><span data-fa-draft-h></span><div data-fa-drafts></div></div>' +
       '<p class="tr-err" role="alert" data-fa-err></p>' +
       '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-fa-cancel>Cancel</button><button type="submit" class="btn btn-primary" data-fa-send disabled></button></div>' +
       "</form></dialog>";
   }
 
+  // Words being selected in a card are for copying, not a press.
+  function picking() { var s = typeof root.getSelection === "function" && root.getSelection(); return !!s && String(s).length > 0; }
   function onClick(e) {
-    var b = e.target && e.target.closest ? e.target.closest("button") : null;
-    if (!b || !S.el) return;
+    var b = e.target && e.target.closest ? e.target.closest("button") : null, li = e.target && e.target.closest ? e.target.closest("[data-fa-card]") : null;
+    if (!S.el) return;
+    if (li && (b ? b.hasAttribute("data-fa-more") : !e.target.closest("a, .dc-x") && !picking())) { toggleCard(li); return; }
+    if (!b) return;
+    var pick = b.getAttribute("data-fa-choice"), of = pick && cardById(b.getAttribute("data-fa-of"));
+    if (of) {
+      var x = of.choices.filter(function (y) { return y.id === pick; })[0];
+      if (x) { if (x.email) openEmail(of, x, b); else leave(of, x); }
+      return;
+    }
     var id = b.getAttribute("data-fa-convo"), about = id && byId(id);
     if (about) { if (S.open === id) closeSheet(); else openSheet(about); return; }
     if (b.hasAttribute("data-fa-sheet-x")) { closeSheet(); return; }
@@ -364,6 +514,6 @@
     mount: mount,
     refresh: function () { if (S.api) return load(); },
     rerender: render,
-    _test: { S: S, tierWords: tierWords, was: was, followUp: followUp, when: when, cohortFacts: cohortFacts, preview: preview, send: send, onClick: onClick }
+    _test: { S: S, tierWords: tierWords, was: was, followUp: followUp, diff: diff, when: when, cohortFacts: cohortFacts, preview: preview, send: send, onClick: onClick }
   };
 })(typeof window !== "undefined" ? window : this);

@@ -1,13 +1,10 @@
-/* Working assumptions tab on the trainer desk (cohort fact log).
+/* Decisions tab on the trainer desk.
    Section A rules come from the desk's shared look (Needs you cards, wst, toast); the live desk doesn't carry them globally, so they are scoped to this panel here. Section B is the draft's
    own one-offs (prefix wa-), copied as drawn. Everything is scoped so no other desk card changes. */
 
 /* ---------- A. The desk's shared look, scoped to the panel ---------- */
 #panel-facts .sec-h { font-size: var(--t-title); font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-#panel-facts .al-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
-#panel-facts .al { background: var(--surface-1); border-radius: var(--r-panel); padding: 16px; display: grid; grid-template-rows: auto 1fr auto auto; gap: 8px; }
-#panel-facts li[data-open] { box-shadow: inset 0 0 0 2px var(--text); }
-#panel-facts .al-name { font-size: var(--t-body); font-weight: 700; color: var(--text); margin: 0; }
+#panel-facts li[data-open]:not(.dc) { box-shadow: inset 0 0 0 2px var(--text); }
 #panel-facts .al-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 #panel-facts .al-acts .btn-sm { min-height: 44px; padding: 0 12px; font-size: var(--t-label); gap: 6px; }
 #panel-facts .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
@@ -22,11 +19,59 @@
 #panel-facts .wa-sec { margin-bottom: 36px; }
 #panel-facts .wa-sec .sec-h .muted { font-weight: 600; }
 #panel-facts .wa-intro { margin: -4px 0 14px; font-size: var(--t-small); color: var(--text-muted); max-width: 44rem; }
-#panel-facts .wa-need { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; }
-#panel-facts .wa-two { display: grid; gap: 4px; margin: 4px 0; }
-#panel-facts .wa-two div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: baseline; }
-#panel-facts .wa-two dt { color: var(--text-muted); font-size: var(--t-small); }
-#panel-facts .wa-two dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+
+/* ---------- C. What needs a call (dc-): one question a card, both answers, two named choices, the rest under it ---------- */
+#panel-facts .sec-h:focus { outline: none; }
+#panel-facts .dc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+#panel-facts .dc { background: var(--surface-1); border-radius: var(--r-panel); padding: 20px; cursor: pointer; min-width: 0; }
+#panel-facts .dc-top { display: grid; gap: 16px; }
+#panel-facts .dc h3 { margin: 0; font-size: var(--t-body); }
+#panel-facts .dc h3 button { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 10px 0; margin: -10px 0 0; border: 0; border-radius: var(--r-ctl); background: none; color: var(--text); font: inherit; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer; }
+#panel-facts .dc h3 span { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+#panel-facts .dc h3 svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--text-muted); transition: transform var(--dur-ui) var(--ease-out); }
+#panel-facts .dc[data-open] h3 svg { transform: rotate(180deg); }
+#panel-facts .dc-why { margin: 0; max-width: 40rem; font-size: var(--t-small); line-height: 1.5; color: var(--text-muted); }
+#panel-facts .dc-two { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#panel-facts .dc-two > div { min-width: 0; padding-right: 16px; }
+#panel-facts .dc-two > div + div { padding: 0 0 0 16px; border-left: 1px solid var(--hairline); }
+#panel-facts .dc-two dt { font-size: var(--t-small); color: var(--text-muted); }
+#panel-facts .dc-two dd { margin: 4px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+#panel-facts .dc-said { font-weight: 500; font-variant-numeric: tabular-nums; }
+#panel-facts .dc-note { display: block; margin-top: 4px; font-size: var(--t-small); color: var(--text-muted); }
+#panel-facts .dc-none { color: var(--text-muted); font-size: var(--t-small); }
+#panel-facts .dc mark { padding: 1px 2px; margin: 0 -1px 0 -2px; border-radius: 0.2em; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); font-weight: 700; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+#panel-facts .dc-acts, #panel-facts .dc-own { display: flex; flex-wrap: wrap; gap: 8px; }
+#panel-facts .dc-acts .btn, #panel-facts .dc-own .btn { min-height: 44px; }
+#panel-facts .dc-x { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--hairline); display: grid; gap: 24px; cursor: auto; font-size: var(--t-small); line-height: 1.5; transition: opacity var(--dur-ui) var(--ease-out); }
+@starting-style { #panel-facts .dc-x { opacity: 0; } }
+#panel-facts .dc-x[hidden] { display: none; }
+#panel-facts .dc-x section { min-width: 0; }
+#panel-facts .dc-x h4 { margin: 0 0 6px; font-size: var(--t-small); font-weight: 700; }
+#panel-facts .dc-x p { margin: 0; max-width: 40rem; overflow-wrap: anywhere; }
+#panel-facts .dc-x section > p { margin-top: 8px; }
+#panel-facts .dc-x h4 + p { margin-top: 0; }
+#panel-facts .dc-x .wa-talk { margin: 0; }
+#panel-facts .dc-x .wa-src a, #panel-facts .dc-links a { display: inline-flex; align-items: center; min-height: 44px; }
+#panel-facts .dc-x .wa-src { gap: 0; margin-top: -8px; }
+#panel-facts .dc-rest { display: grid; gap: 20px; align-content: start; min-width: 0; }
+#panel-facts .dc-does { margin: 0; display: grid; gap: 8px; }
+#panel-facts .dc-does dt { font-weight: 600; }
+#panel-facts .dc-does dd { margin: 0; color: var(--text-muted); }
+#panel-facts .dc-links { list-style: none; margin: -8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
+#panel-facts .dc-links a { color: inherit; font-weight: 600; text-underline-offset: 3px; text-decoration-color: var(--control-line); }
+@media (min-width: 1000px) {
+  #panel-facts .dc-top { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 40px; }
+  #panel-facts .dc-two { grid-area: 1 / 2 / 3 / 3; align-content: start; }
+  #panel-facts .dc-two > div { padding-right: 24px; }
+  #panel-facts .dc-two > div + div { padding-left: 24px; }
+  #panel-facts .dc-acts { align-self: end; }
+  #panel-facts .dc-x { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; }
+}
+@media (max-width: 559px) {
+  #panel-facts .dc { padding: 16px; }
+  #panel-facts .dc-acts .btn { flex: 1 1 8rem; padding-inline: 8px; white-space: nowrap; }
+}
+
 #panel-facts .wa-conv { justify-self: start; min-height: 44px; color: var(--text); font-size: var(--t-small); }
 
 #panel-facts .wa-src { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: var(--t-small); }
@@ -100,5 +145,5 @@
 @keyframes wa-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes wa-side { from { transform: translateX(100%); } }
 @keyframes wa-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #panel-facts .wa-dlg[open], #panel-facts .wa-sheet { animation: wa-fade var(--dur-ui) linear; } }
+@media (prefers-reduced-motion: reduce) { #panel-facts .dc h3 svg { transition: none; } #panel-facts .wa-dlg[open], #panel-facts .wa-sheet { animation: wa-fade var(--dur-ui) linear; } }
 

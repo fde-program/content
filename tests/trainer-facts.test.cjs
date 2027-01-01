@@ -1,5 +1,5 @@
 'use strict';
-/* Working assumptions on the trainer desk (cohort fact log), from the draft Charles approved on Dec 15 ("Build it as
+/* Decisions on the trainer desk: figures that need a call, other questions the service sends, and the settled figures. From the draft Charles approved on Dec 15 ("Build it as
    drawn", fde-program/cohort-fact-log/draft/working-assumptions.html) with his two changes: the heading reads "Needs your
    call", and tier 3 shows as a count on the tab. The data shapes are fde-backend src/leads/facts-desk.js. Names are made
    up. Runs with node --test, no browser. */
@@ -52,6 +52,7 @@ function setup(opts) {
     calls.push(p);
     if (o && o.method === 'POST') {
       const b = JSON.parse(o.body); posts.push(b);
+      if (p === '/trainer/leads/flags/decide') return { ok: true, status: 200, data: b.choice === 'ask' && !b.confirm ? { ok: true, preview: true, drafts: [{ learner: 'L2', to: 'Avery Example', from: 'Wen', channel: 'email', subject: 'Re: Letter', body: 'Hi Avery, one more question.', ok: true }] } : { ok: true, choice: b.choice, sent: b.choice === 'ask' ? 1 : 0 } };
       if (b.confirm || b.action === 'keep' || b.action === 'official') return { ok: true, status: 200, data: { ok: true, status: b.action === 'remove' ? 'removed' : 'official', value: b.value || '4,000', sent: 2, held: 0 } };
       return { ok: true, status: 200, data: { ok: true, preview: true, value: b.value || '4,000', drafts: [
         { learner: 'L1', channel: 'chat', subject: '', body: 'Quick correction: it is closer to 4,000 a day.', ok: true },
@@ -59,7 +60,7 @@ function setup(opts) {
     }
     if (p === '/trainer/leads/facts') return opts.fail ? { ok: false, status: opts.fail, data: {} } : { ok: true, status: 200, data };
     if (p.startsWith('/trainer/leads/fact/conversation') && opts.convo && opts.convo.length) return opts.convo.shift();
-    if (p.startsWith('/trainer/leads/fact/conversation')) return { ok: true, status: 200, data: { ok: true, reply: { id: 'm2', at: T0 - 3500e3, from: 'lead', who: 'Wen', channel: 'chat', body: 'Plan for about 1,200 a day.' }, before: [{ id: 'm1', at: T0 - 3600e3, from: 'learner', channel: 'chat', body: 'How many claims a day at peak?' }] } };
+    if (/^\/trainer\/leads\/(fact|flag)\/conversation/.test(p)) return { ok: true, status: 200, data: { ok: true, reply: { id: 'm2', at: T0 - 3500e3, from: 'lead', who: 'Wen', channel: 'chat', body: 'Plan for about 1,200 a day.' }, before: [{ id: 'm1', at: T0 - 3600e3, from: 'learner', channel: 'chat', body: 'How many claims a day at peak?' }] } };
     return { ok: false, status: 404 };
   };
   const ctx = { document: doc, console, Date, setTimeout, clearTimeout, Promise, Intl, JSON, encodeURIComponent };
@@ -73,28 +74,120 @@ function setup(opts) {
 const txt = (n) => (n ? n.textContent.replace(/\s+/g, ' ').trim() : '');
 const btns = (root, re) => root.querySelectorAll('button').filter((b) => re.test(txt(b)));
 
-test('FACTS-1 page: a Working assumptions tab after AI with a count, its panel, script and stylesheet', () => {
+test('FACTS-1 page: a Decisions tab after AI with a count, its panel, script and stylesheet', () => {
   const tabs = PAGE.match(/data-tab="(\w+)"/g).map((m) => m.slice(10, -1));
   assert.deepEqual(tabs, ['reports', 'ai', 'facts', 'logins', 'admin']);
-  assert.match(PAGE, /id="tab-facts"[^>]*>Working assumptions <span class="num tab-n" id="tab-facts-n"><\/span>/);
+  assert.match(PAGE, /id="tab-facts"[^>]*>Decisions <span class="num tab-n" id="tab-facts-n"><\/span>/);
   assert.match(PAGE, /id="panel-facts" role="tabpanel" aria-labelledby="tab-facts" data-panel="facts" hidden/);
   assert.match(PAGE, /<script src="\.\.\/assets\/js\/trainer-facts\.js"><\/script>/);
   assert.match(PAGE, /<link rel="stylesheet" href="trainer-facts\.css">/);
   assert.match(PAGE, /mountFacts\(\);/, 'mounted with the desk, so the count shows before the tab opens');
 });
 
-test('FACTS-2 Needs your call: tier 3 cards for the desk cohort only, actions as drawn, count on the tab', async () => {
-  const s = setup(); await s.mount();
+const card = (s, id) => s.root.querySelectorAll('.dc').find((c) => c.getAttribute('data-fa-card') === id);
+const marks = (n) => n.querySelectorAll('mark').map(txt);
+
+test('FACTS-2 Needs your call: the title is the question, who asked and why under it, both answers, and two buttons that name the choice', async () => {
+  const s = setup({ data: (d) => { d.facts[0].question = 'How many claims come in on a peak day?'; return d; } }); await s.mount();
   assert.equal(txt(s.root.querySelector('#fa-need-h')), 'Needs your call 1');
-  const cards = s.root.querySelectorAll('.wa-need .al');
-  assert.equal(cards.length, 1, 'the 2481 fact is another cohort');
-  const c = cards[0];
-  assert.equal(txt(c.querySelector('.al-name')), 'Claims a day at peak');
-  assert.match(txt(c.querySelector('.wa-two')), /Working\s*1,200\s*Research\s*4,000/);
-  assert.equal(txt(c.querySelector('[data-fa-convo]')), 'Show conversation: Claims a day at peak, 2 asked');
-  assert.deepEqual(c.querySelectorAll('.al-acts button').map(txt), ['Keep', 'Use research', 'Edit', 'Remove'].map((w) => w + ': Claims a day at peak'));
+  assert.equal(s.root.querySelectorAll('.dc').length, 1, 'the 2481 fact is another cohort');
+  const c = card(s, 'f1');
+  assert.equal(txt(c.querySelector('h3')), 'How many claims come in on a peak day?');
+  assert.equal(txt(c.querySelector('.dc-why')), 'Marisol Example and Avery Example asked Wen. Two sources disagree by a lot.');
+  assert.deepEqual(c.querySelectorAll('.dc-two dt').map(txt), ['Learners were told', 'Research found']);
+  assert.deepEqual(c.querySelectorAll('.dc-two dd').map(txt), ['1,200', '4,000']);
+  assert.deepEqual(c.querySelectorAll('.dc-acts button').map(txt), ['Keep 1,200', 'Use 4,000']);
   assert.equal(txt(s.doc.getElementById('tab-facts-n')), '1');
   assert.match(txt(s.root), /Next research run Tue 2:30 PM/);
+});
+
+test('FACTS-2b a service that sends no question yet still gets a card, and a long or missing answer gets a button that reads', async () => {
+  const s = setup({ data: (d) => { d.facts[0].value = 'Not needed this week; put it in your backlog.'; d.facts[0].proposed = null; return d; } }); await s.mount();
+  const c = card(s, 'f1');
+  assert.equal(txt(c.querySelector('h3')), 'Claims a day at peak');
+  assert.match(txt(c.querySelectorAll('.dc-two dd')[1]), /^No figure was found\.$/);
+  assert.deepEqual(c.querySelectorAll('.dc-acts button').map(txt), ['Keep this answer', 'Use another one']);
+});
+
+test('FACTS-2c only the words that differ are marked, and two answers with nothing in common get no marks', () => {
+  const { T } = setup(), cut = (a, b) => JSON.parse(JSON.stringify(T.diff(a, b))), two = (a, b) => cut(a, b).map((side) => side.filter((p) => p.on).map((p) => p.t.trim()));
+  assert.deepEqual(two('1,200', '4,000'), [['1,200'], ['4,000']]);
+  assert.deepEqual(two('About 3% a year', 'About 4% a year'), [['3%'], ['4%']]);
+  assert.deepEqual(two('One clerk opens every letter on the day it arrives.', 'Two clerks open every letter on the day it arrives.'), [['One clerk opens'], ['Two clerks open']]);
+  assert.deepEqual(two('Approve it.', 'Send it back.'), [['Approve it.'], ['Send it back.']]);
+  assert.deepEqual(two('The same words.', 'The same words.'), [[], []]);
+  assert.deepEqual(two('Keep the post in the blue cabinet.', 'Customers hear back before noon, whatever happens.'), [[], []]);
+  for (const [a, b] of [['a  b c', 'a d c'], ['<b>x</b> y', 'z y']]) assert.deepEqual(cut(a, b).map((side) => side.map((p) => p.t).join('')), [a, b], 'no character is lost');
+});
+
+test('FACTS-2d opening a card shows the talk with times, what each choice does, the sources, history, and Edit and Remove', async () => {
+  const s = setup(); await s.mount();
+  const c = card(s, 'f1'), open = c.querySelector('h3 button'), more = c.querySelector('.dc-x');
+  assert.deepEqual([open.getAttribute('aria-expanded'), more.hidden], ['false', true]);
+  assert.equal(s.calls.filter((x) => x.includes('conversation')).length, 0, 'read only when opened');
+  open.click(); await settle();
+  assert.deepEqual([open.getAttribute('aria-expanded'), more.hidden, c.hasAttribute('data-open')], ['true', false, true]);
+  assert.match(txt(more), /Marisol Example in chat, Tue 1:12 PM\s*How many claims a day at peak\?/);
+  assert.match(txt(more), /Keep 1,200\s*It becomes official\. No email: learners already have it\./);
+  assert.match(txt(more), /Use 4,000\s*It becomes official\. You read the correction first, then it goes to 2 learners\./);
+  assert.match(txt(more), /Also asked by Avery Example \(Tue 1:42 PM\)\./);
+  assert.equal(more.querySelectorAll('.wa-src a').length, 1, 'a non-https source is dropped');
+  assert.match(txt(more), /Research: Sources disagree; your call\./);
+  assert.deepEqual(more.querySelectorAll('.dc-own button').map(txt), ['Edit the figure', 'Remove it']);
+  s.F.rerender();
+  assert.ok(card(s, 'f1').hasAttribute('data-open'), 'a redraw keeps it open');
+  card(s, 'f1').querySelector('.dc-why').click(); await settle();
+  assert.equal(card(s, 'f1').querySelector('.dc-x').hidden, true, 'a click on the card closes it again');
+  card(s, 'f1').querySelector('.dc-why').click(); await settle();
+  card(s, 'f1').querySelector('.dc-x').click(); await settle();
+  assert.equal(card(s, 'f1').querySelector('.dc-x').hidden, false, 'reading what is open never closes it');
+  assert.equal(s.calls.filter((x) => x.includes('conversation')).length, 1, 'read once');
+});
+
+const QUESTION = { id: 'q|1', cohort: '2480', title: 'Should the letter to <b>Pat</b> go out?', why: 'Avery Example asked Wen, and two people answered.', learnerId: 'L2', learner: 'Avery Example', from: 'Wen', at: T0 - 9e6,
+  sides: [{ label: 'First answer', text: 'Send it today.', note: 'The customer waits.' }, { label: 'Second answer', text: null, missing: 'The second answer wasn’t saved.' }],
+  details: [{ label: 'Avery’s reason', text: null, missing: 'No reason was saved.' }], links: [{ label: 'The letter', url: 'https://example.org/letter' }, { label: 'Bad', url: 'javascript:alert(1)' }],
+  choices: [{ id: 'leave', label: 'Yes, leave it', does: 'Nothing is sent.' }, { id: 'ask', label: 'Ask Avery', email: true, does: 'You read an email first.' }] };
+const withQuestion = (more) => ({ data: (d) => Object.assign(d, { cards: [QUESTION, Object.assign({}, QUESTION, { id: 'q|2', cohort: '2481' })] }, more) });
+
+test('FACTS-2e a question from the service is drawn the same way, oldest first, and says what wasn’t saved', async () => {
+  const s = setup(withQuestion()); await s.mount();
+  assert.equal(txt(s.root.querySelector('#fa-need-h')), 'Needs your call 2');
+  assert.equal(txt(s.doc.getElementById('tab-facts-n')), '2');
+  assert.deepEqual(s.root.querySelectorAll('.dc').map((c) => c.getAttribute('data-fa-card')), ['q|1', 'f1']);
+  const c = card(s, 'q|1');
+  assert.equal(txt(c.querySelector('h3')), 'Should the letter to <b>Pat</b> go out?');
+  assert.deepEqual(c.querySelectorAll('.dc-two dd').map(txt), ['Send it today. The customer waits.', 'The second answer wasn’t saved.']);
+  assert.deepEqual(marks(c), [], 'nothing to compare with');
+  c.querySelector('h3 button').click(); await settle();
+  assert.match(txt(c.querySelector('.dc-x')), /No reason was saved\./);
+  assert.deepEqual(c.querySelectorAll('.dc-links a').map((a) => a.getAttribute('href')), ['https://example.org/letter']);
+  assert.equal(c.querySelectorAll('.dc-own').length, 0, 'only a figure can be edited or removed');
+  assert.deepEqual(s.calls.filter((x) => x.includes('conversation')), ['/trainer/leads/flag/conversation?id=q%7C1']);
+});
+
+test('FACTS-2f leaving it saves at once; asking shows the email, and sends only what was read, after the press', async () => {
+  const s = setup(withQuestion()); await s.mount();
+  btns(card(s, 'q|1'), /^Ask Avery/)[0].click(); await settle();
+  assert.deepEqual(s.posts, [{ id: 'q|1', choice: 'ask' }]);
+  const dlg = s.root.querySelector('[data-fa-dlg]');
+  assert.equal(dlg.open, true);
+  assert.equal(txt(dlg.querySelector('[data-fa-h]')), 'Ask Avery');
+  assert.equal(dlg.querySelector('[data-fa-valwrap]').hidden, true);
+  assert.match(txt(dlg), /From\s*Wen\s*To\s*Avery Example\s*Subject\s*Re: Letter\s*Hi Avery, one more question\./);
+  assert.equal(txt(dlg.querySelector('[data-fa-send]')), 'Send this email');
+  await s.T.send(); await settle();
+  assert.deepEqual(s.posts[1], { id: 'q|1', choice: 'ask', confirm: true, body: 'Hi Avery, one more question.' });
+  assert.match(txt(s.root.querySelector('[data-fa-toast]')), /The email went to Avery Example\./);
+  btns(card(s, 'q|1'), /^Yes, leave it/)[0].click(); await settle();
+  assert.deepEqual(s.posts[2], { id: 'q|1', choice: 'leave' });
+  assert.match(txt(s.root.querySelector('[data-fa-toast]')), /Saved\. Nothing was sent\./);
+});
+
+test('FACTS-2g questions that couldn’t be read are named, and the page never says nothing waits', async () => {
+  const s = setup({ data: (d) => Object.assign(d, { facts: [], cards: [], cardsFailed: true }) }); await s.mount();
+  assert.match(txt(s.root), /Some questions couldn’t be loaded\. Reload the page to try again\./);
+  assert.doesNotMatch(txt(s.root), /Nothing waits on you/);
 });
 
 test('FACTS-3 Settled list: filters with counts, removed last, one line each, "was", and tier and follow-up in the side panel', async () => {
@@ -117,10 +210,10 @@ test('FACTS-3 Settled list: filters with counts, removed last, one line each, "w
 
 test('FACTS-4 Keep and Make official save at once with no email; Use opens the correction drafts first', async () => {
   const s = setup(); await s.mount();
-  btns(s.root, /^Keep:/)[0].click(); await settle();
+  btns(s.root, /^Keep 1,200/)[0].click(); await settle();
   assert.deepEqual(s.posts[0], { id: 'f1', action: 'keep' });
   assert.match(txt(s.root.querySelector('[data-fa-toast]')), /No email: learners already have it\./);
-  btns(s.root, /^Use research:/)[0].click(); await settle();
+  btns(s.root, /^Use 4,000/)[0].click(); await settle();
   assert.deepEqual(s.posts[1], { id: 'f1', action: 'use_research' }, 'preview first, nothing sent');
   const dlg = s.root.querySelector('[data-fa-dlg]');
   assert.equal(dlg.open, true);
@@ -139,7 +232,7 @@ test('FACTS-4 Keep and Make official save at once with no email; Use opens the c
 
 test('FACTS-5 Edit keeps Send off until the value changes; Remove marks removed, never deletes', async () => {
   const s = setup(); await s.mount();
-  const ed = btns(s.root, /^Edit:/)[0]; ed.click(); await settle();
+  const ed = card(s, 'f1').querySelector('[data-fa-act="edit"]'); ed.click(); await settle();
   const dlg = s.root.querySelector('[data-fa-dlg]');
   assert.equal(dlg.querySelector('[data-fa-send]').disabled, true, 'unchanged value: nothing to send');
   assert.equal(s.posts.length, 0);
@@ -150,7 +243,7 @@ test('FACTS-5 Edit keeps Send off until the value changes; Remove marks removed,
   dlg.querySelector('[data-fa-cancel]').click();
   assert.equal(dlg.open, false);
   assert.equal(s.doc.activeElement, ed, 'focus returns to the button that opened it');
-  btns(s.root, /^Remove:/)[0].click(); await settle();
+  card(s, 'f1').querySelector('[data-fa-act="remove"]').click(); await settle();
   assert.equal(txt(dlg.querySelector('[data-fa-send]')), 'Send and remove');
   assert.equal(dlg.querySelector('[data-fa-valwrap]').hidden, true);
   assert.deepEqual(s.posts[1], { id: 'f1', action: 'remove' });
@@ -159,30 +252,28 @@ test('FACTS-5 Edit keeps Send off until the value changes; Remove marks removed,
 
 test('FACTS-6 the conversation opens in a side panel, is read only then, and the panel gives the focus back', async () => {
   const s = setup(); await s.mount();
-  const sheet = s.root.querySelector('#fa-sheet'), one = () => s.root.querySelector('[data-fa-convo="f1"]'), card = () => one().closest('li');
+  const sheet = s.root.querySelector('#fa-sheet'), one = () => s.root.querySelector('[data-fa-convo="f3"]'), row = () => one().closest('li');
   const reads = () => s.calls.filter((c) => c.includes('conversation'));
   assert.equal(sheet.hidden, true);
   assert.equal(reads().length, 0);
   one().click(); await settle();
-  assert.deepEqual(reads(), ['/trainer/leads/fact/conversation?asker=as1']);
+  assert.deepEqual(reads(), ['/trainer/leads/fact/conversation?asker=as4']);
   assert.equal(sheet.hidden, false);
   assert.equal(s.doc.activeElement, sheet.querySelector('h2'));
-  assert.equal(txt(sheet.querySelector('h2')), 'Claims a day at peak');
-  assert.ok(card().hasAttribute('data-open'), 'the card it belongs to is outlined');
+  assert.equal(txt(sheet.querySelector('h2')), 'Retention period');
+  assert.ok(row().hasAttribute('data-open'), 'the row it belongs to is outlined');
   assert.equal(one().getAttribute('aria-expanded'), 'true');
   assert.match(txt(sheet), /Only trainers see this\. Learners aren’t told\./);
-  assert.match(txt(sheet), /Marisol Example in chat, Tue 1:12 PM\s*How many claims a day at peak\?/);
-  assert.match(txt(sheet), /Asked by\s*Marisol Example \(Tue 1:12 PM\) and Avery Example \(Tue 1:42 PM\)\. Given by Wen\./);
-  assert.match(txt(sheet), /History.*Research: Sources disagree; your call\./);
-  const links = sheet.querySelectorAll('.wa-src a');
-  assert.equal(links.length, 1, 'a non-https source is dropped');
-  assert.equal(links[0].getAttribute('rel'), 'noopener noreferrer');
+  assert.match(txt(sheet), /Avery Example in chat, Tue 1:12 PM\s*How many claims a day at peak\?/);
+  assert.match(txt(sheet), /Asked by\s*Avery Example \(Tue 11:42 AM\)\. Given by Rowan\./);
+  assert.match(txt(sheet), /History.*Rowan: Follow-up sent\./);
+  assert.match(txt(sheet), /No sources were kept\./);
   s.F.rerender();
-  assert.ok(card().hasAttribute('data-open'), 'a redraw under it keeps the panel open');
+  assert.ok(row().hasAttribute('data-open'), 'a redraw under it keeps the panel open');
   s.doc.dispatch('keydown', { key: 'Escape', target: s.doc.body, preventDefault() {} });
   assert.equal(sheet.hidden, true);
   assert.equal(s.doc.activeElement, one(), 'focus goes back to the button, even after a redraw');
-  assert.ok(!card().hasAttribute('data-open'));
+  assert.ok(!row().hasAttribute('data-open'));
   one().click(); await settle();
   assert.equal(reads().length, 1, 'read once');
   s.root.querySelector('[data-fa-convo="f2"]').click(); await settle();
@@ -194,7 +285,7 @@ test('FACTS-6 the conversation opens in a side panel, is read only then, and the
 
 test('FACTS-6b a conversation that failed to load says so, and opening it again asks again', async () => {
   const s = setup({ convo: [{ ok: false, status: 500 }] }); await s.mount();
-  const b = s.root.querySelector('[data-fa-convo="f1"]'), sheet = s.root.querySelector('#fa-sheet');
+  const b = s.root.querySelector('[data-fa-convo="f3"]'), sheet = s.root.querySelector('#fa-sheet');
   b.click(); await settle();
   assert.match(txt(sheet), /couldn’t be loaded/);
   b.click(); b.click(); await settle();
