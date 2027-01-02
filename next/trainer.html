@@ -162,7 +162,7 @@
         '<div class="tabrow tr-tabs" role="tablist" aria-label="Trainer dashboard sections">' +
           '<button class="tr-tab on" id="tab-reports" role="tab" aria-selected="true" aria-controls="panel-reports" data-tab="reports" tabindex="0" type="button">Roster</button>' +
           '<button class="tr-tab" id="tab-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-tab="ai" tabindex="-1" type="button">Usage</button>' +
-          '<button class="tr-tab" id="tab-facts" role="tab" aria-selected="false" aria-controls="panel-facts" data-tab="facts" tabindex="-1" type="button">Working assumptions <span class="num tab-n" id="tab-facts-n"></span></button>' +
+          '<button class="tr-tab" id="tab-facts" role="tab" aria-selected="false" aria-controls="panel-facts" data-tab="facts" tabindex="-1" type="button">Decisions <span class="num tab-n" id="tab-facts-n"></span></button>' +
           '<button class="tr-tab" id="tab-logins" role="tab" aria-selected="false" aria-controls="panel-logins" data-tab="logins" tabindex="-1" type="button">Logins</button>' +
           '<button class="tr-tab" id="tab-admin" role="tab" aria-selected="false" aria-controls="panel-admin" data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin</button>' +
         '</div>' +
@@ -294,8 +294,8 @@
             '<div class="dlg-acts" data-owner-only hidden><button type="button" class="btn go" id="c-new">New cohort</button></div>' +
           '</div></dialog>' +
         '</div>' +
-        // ----- Working assumptions (cohort fact log).
-        // assets/js/trainer-facts.js draws it from GET /trainer/leads/facts; tier 3 shows as the count on the tab. -----
+        // ----- Decisions: what waits on a trainer, then the settled figures.
+        // assets/js/trainer-facts.js draws it from GET /trainer/leads/facts; what waits shows as the count on the tab. -----
         '<div class="tr-tabpanel" id="panel-facts" role="tabpanel" aria-labelledby="tab-facts" data-panel="facts" hidden>' +
           '<div id="facts-root"></div>' +
         '</div>' +
@@ -757,7 +757,7 @@
     const mk = document.getElementById("mk-root");
     if (mk && window.FDE_MODEL_KEY) window.FDE_MODEL_KEY.mount(mk);
   }
-  // Working assumptions (cohort fact log): mounted with the desk so tier 3's count shows on the tab before it is opened;
+  // Decisions: mounted with the desk so the count of what waits shows on the tab before it is opened;
   // a cohort change draws it again for that cohort, and opening the tab fetches the newest.
   let FACTS_MOUNTED = false;
   function mountFacts() {

@@ -66,7 +66,7 @@ test("AC-DESK-SHELL: one h1 for screen readers, the tabs in the approved order, 
   const page = await open();
   assert.deepEqual(page.$$("h1").map(words), ["Trainer desk"]);
   assert.ok(page.$("h1").classList.contains("vh"));
-  assert.deepEqual(page.$$(".dk-bar [role=tab]").filter(page.shown).map(words), ["Roster", "Usage", "Working assumptions", "Logins"], "a trainer who is not an admin has no Admin tab");
+  assert.deepEqual(page.$$(".dk-bar [role=tab]").filter(page.shown).map(words), ["Roster", "Usage", "Decisions", "Logins"], "a trainer who is not an admin has no Admin tab");
   assert.deepEqual(["#dk-co", "#dk-sched", "#dk-banner"].map((q) => words(page.$(q))), ["Cohort A", "Configure cohort", "Announce"]);
   assert.ok(page.$("#dk-cohort") === null, "one cohort needs no picker");
   assert.equal(page.$$(".btn-primary").filter(page.shown).length, 0, "nothing on the Roster is solid");
