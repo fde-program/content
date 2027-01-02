@@ -1,0 +1,76 @@
+/* client-files.js: a file a client shares, as a card in the message, and opened over the page. */
+.cf-card { display: grid; max-width: 600px; margin: 8px 0 6px; border: 1px solid var(--control-line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
+.sim-mailmsg .cf-card { max-width: none; margin: 12px 0; }
+.cf-face { display: grid; place-items: center; min-height: 120px; border-bottom: 1px solid var(--hairline); background: var(--surface-2); overflow: hidden; cursor: pointer; }
+.cf-pic { display: block; width: 100%; height: auto; max-height: 440px; object-fit: contain; }
+.cf-pic:not([height]) { aspect-ratio: 16 / 9; }  /* a known size keeps its own room, so the chat doesn't jump as it loads */
+.cf-tile { display: grid; justify-items: center; gap: 8px; padding: 24px 16px; color: var(--text-muted); font-size: var(--t-small); }
+.cf-ico { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.cf-lines { justify-self: stretch; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; margin: 14px 16px; overflow: hidden; font-size: var(--t-label); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-muted); }
+.cf-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; }
+.cf-words { flex: 1 1 200px; display: grid; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.cf-words b { font-size: var(--t-body); font-weight: 650; }
+.cf-words span { font-size: var(--t-small); color: var(--text-muted); }
+.cf-open { flex: none; margin-left: auto; }
+
+.cf-view { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; background: var(--surface-1); overflow: hidden; }
+.cf-view[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.cf-bar { display: flex; align-items: center; gap: 12px 16px; padding: calc(10px + var(--top)) var(--gutter-r) 10px var(--gutter-l); border-bottom: 1px solid var(--hairline); }
+.cf-bar p { flex: 1; min-width: 0; font-size: var(--t-small); line-height: 1.3; color: var(--text-muted); overflow-wrap: anywhere; }
+.cf-bar .btn { flex: none; }
+.cf-in { display: flex; flex-direction: column; min-height: 0; padding: 20px var(--gutter-r) 48px var(--gutter-l); overflow: auto; overscroll-behavior: contain; }
+.cf-in > * { flex: none; }
+.cf-file { display: grid; justify-items: center; }
+.cf-full { display: block; max-width: 100%; height: auto; border-radius: var(--r-ctl); }
+.cf-scroll { width: 100%; overflow-x: auto; }
+.cf-scroll .cf-full { width: 100%; }
+.cf-scroll:focus-visible, .cf-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cf-view[data-kind="pdf"] .cf-in { padding: 0; overflow: hidden; }
+.cf-view[data-kind="pdf"] .cf-file { flex: 1; min-height: 0; justify-items: stretch; }
+.cf-pdf { display: block; width: 100%; height: 100%; border: 0; }
+.cf-text { width: 100%; max-width: 80ch; font-family: var(--font-mono); font-size: var(--t-small); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cf-wait { display: grid; justify-items: center; align-content: center; gap: 16px; min-height: 200px; padding: 24px 16px; font-size: var(--t-small); color: var(--text-muted); text-align: center; }
+
+/* The drawing names itself, so its title and key are for screen readers until a phone shows the steps in its place. */
+.cf-top, .cf-tools, .cf-facts, .cf-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cf-steps { margin-top: 32px; }
+.cf-steps h3 { margin-bottom: 14px; font-size: var(--t-prose); }
+.cf-steps ol { list-style: none; margin: 0; padding: 0; columns: 2 420px; column-gap: 48px; }
+.cf-step { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; padding-bottom: 20px; break-inside: avoid; }
+.cf-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--surface-1); font-size: var(--t-label); font-weight: 700; }
+.cf-step p { max-width: var(--measure); font-size: var(--t-small); line-height: 1.5; }
+.cf-step-h span { font-size: var(--t-small); color: var(--text-muted); }
+.cf-step-h b { margin-right: 6px; font-size: var(--t-body); font-weight: 650; }
+.cf-arrow { display: none; }
+
+@media (max-width: 767px) {
+  .cf-view[data-steps] { background: var(--bg); }
+  .cf-view[data-steps] .cf-bar { background: var(--surface-1); }
+  .cf-view[data-steps] :is(.cf-top, .cf-tools, .cf-facts, .cf-note) { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+  .cf-top h2 { font-size: var(--t-title); line-height: 1.2; }
+  .cf-top p { margin-top: 6px; font-size: var(--t-small); color: var(--text-muted); }
+  .cf-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .cf-legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .cf-steps { margin-top: 16px; }
+  .cf-steps h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cf-steps ol { position: relative; z-index: 0; columns: auto; }
+  .cf-view[data-steps] .cf-file { order: 1; margin-top: 24px; }
+  .cf-view[data-steps] .cf-scroll .cf-full { width: 900px; max-width: none; }
+  .cf-step { margin-bottom: 20px; padding: 12px 14px 14px 10px; }
+  .cf-step:last-child { margin-bottom: 0; }
+  .cf-step::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+  /* a cut top corner: the box is clipped, and a slanted line closes it */
+  .cf-step::before, .cf-legend span::before { --cut: 14px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: linear-gradient(225deg, var(--control-line) calc(var(--cut) * 0.7071 + 1px), var(--surface-1) calc(var(--cut) * 0.7071 + 1.5px)) border-box; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+  .cf-legend span::before { --cut: 8px; content: ""; width: 26px; height: 18px; }
+  .cf-step[data-in]::before, .cf-legend span[data-in]::before { background: var(--surface-3); clip-path: none; }
+  .cf-step-h { padding-right: 64px; }
+  .cf-step-h b { display: block; }
+  .cf-c { display: none; }
+  .cf-step-h .cf-time { position: absolute; top: 13px; right: 18px; color: var(--text); font-weight: 650; }
+  .cf-facts { margin-top: 4px; }
+  .cf-facts b { display: block; font-weight: 650; }
+  .cf-note { margin-top: 20px; font-size: var(--t-small); font-weight: 650; }
+  .cf-arrow { position: absolute; display: block; top: 100%; left: 14px; width: 20px; height: 20px; fill: none; stroke: var(--control-line); stroke-width: 1.8; }
+}
+@media (forced-colors: active) { .cf-n { forced-color-adjust: none; background: CanvasText; color: Canvas; } }
+@media print { .cf-view { display: none; } }
